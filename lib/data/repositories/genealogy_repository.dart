@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 
 import '../models/person_lifespan_policy.dart';
+import '../models/person_projection.dart';
+import '../models/tree_visibility_scope.dart';
 import '../../core/utils/id_generator.dart';
 import '../database/app_database.dart';
 import '../database/daos/genealogy_person_dao.dart';
@@ -24,9 +26,10 @@ typedef MergeResult = ({
 });
 
 class GenealogyRepository {
-  GenealogyRepository(this._database);
+  GenealogyRepository(this._database, {this.scope = TreeVisibilityScope.owner});
 
   final AppDatabase _database;
+  final TreeVisibilityScope scope;
 
   GenealogyPersonDao get _personDao => _database.genealogyPersonDao;
 
@@ -108,7 +111,13 @@ class GenealogyRepository {
   /// A single statement with no transaction of its own, so it joins the
   /// caller's transaction when `PersonSaveService` calls it inside an atomic
   /// composite operation — and behaves as one atomic write when called alone.
-  Future<String> createPersonFromSave(PersonSaveData person, String treeId) {
+  Future<String> createPersonFromSave(
+    PersonSaveData person,
+    String treeId, {
+    PersonProjection? source,
+  }) {
+    requireEditorScope(scope);
+    source?.requireCanEdit();
     return _insertPersonRecord(
       treeId: treeId,
       firstName: person.firstName,
@@ -173,6 +182,7 @@ class GenealogyRepository {
     String? mergedIntoId,
     String? profilePhotoPath,
   }) async {
+    requireEditorScope(scope);
     final id = IdGenerator.newId();
     final now = DateTime.now();
     final uuid = IdGenerator.newId();
@@ -231,12 +241,21 @@ class GenealogyRepository {
   /// exactly the behaviour that made an edit silently reset unrelated columns.
   ///
   /// `updated_at` is set here so no caller can forget it.
-  Future<bool> updatePerson(GenealogyPersonsCompanion changes) async {
+  Future<bool> updatePerson(
+    GenealogyPersonsCompanion changes, {
+    PersonProjection? source,
+  }) async {
+    requireEditorScope(scope);
+    source?.requireCanEdit();
     final id = changes.id.present ? changes.id.value : null;
     if (id == null || id.isEmpty) {
       throw ArgumentError(
         'updatePerson requires a companion carrying the person id.',
       );
+    }
+
+    if (source != null && source.person.id != id) {
+      throw ArgumentError('Projection and update person IDs must match.');
     }
 
     final rows = await _personDao.updatePersonFields(
@@ -264,6 +283,7 @@ class GenealogyRepository {
   /// child, events, media, notes, to-dos, surname events) are left untouched and
   /// become reachable again if the delete is reverted.
   Future<void> deletePerson(String personId) async {
+    requireEditorScope(scope);
     final person = await _personDao.getPersonById(personId);
     if (person == null) {
       throw ArgumentError('Person not found: $personId');
@@ -318,6 +338,7 @@ class GenealogyRepository {
   /// with its child links. A merged person cannot be restored at all: that would
   /// need an un-merge, which has its own integrity rules.
   Future<void> restorePerson(String personId) async {
+    requireEditorScope(scope);
     final person = await _personDao.getPersonById(personId);
     if (person == null) {
       throw ArgumentError('Person not found: $personId');

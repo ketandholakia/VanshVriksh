@@ -6,10 +6,15 @@ import 'database_provider.dart';
 import 'genealogy_repository_provider.dart';
 import 'relationship_repository_provider.dart';
 
-/// A policy input, not authorization. Sharing overrides this in a ProviderScope.
-final treeVisibilityScopeProvider = Provider<TreeVisibilityScope>(
-  (ref) => TreeVisibilityScope.owner,
-);
+import 'tree_visibility_scope_provider.dart';
+export 'tree_visibility_scope_provider.dart';
+import '../models/person_projection.dart';
+
+final personProjectionProvider =
+    FutureProvider.family<PersonProjection?, String>((ref, id) async {
+      final graph = await ref.watch(familyGraphForPersonProvider(id).future);
+      return graph?.node(id);
+    });
 
 final familyGraphProvider = FutureProvider.family<FamilyGraph, String>((
   ref,

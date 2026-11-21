@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import 'person_lifespan_policy.dart';
+import 'person_projection.dart';
+import 'projected_person_record.dart';
 import 'tree_visibility_scope.dart';
 
 export 'tree_visibility_scope.dart';
@@ -44,10 +46,10 @@ class FamilyGraph {
     Iterable<Event> events = const [],
   }) {
     final reference = now ?? DateTime.now();
-    final deathFacts = {
-      for (final event in events)
-        if (isDeathOrBurialEvent(event.eventType)) event.personId,
-    };
+    final eventsByPerson = <String, List<Event>>{};
+    for (final event in events) {
+      eventsByPerson.putIfAbsent(event.personId, () => []).add(event);
+    }
     final visible = <String, GenealogyPerson>{};
     final redacted = <String>{};
     for (final original in people.values) {
@@ -56,13 +58,17 @@ class FamilyGraph {
           (original.isPrivate || original.privacyLevel > 0)) {
         continue;
       }
-      final person = deathFacts.contains(original.id)
-          ? original.copyWith(isLiving: false)
-          : original;
-      final living = inferIsLiving(person, now: reference);
+      final person = original;
+      final assessment = assessLifespan(
+        original,
+        now: reference,
+        events: eventsByPerson[original.id] ?? const [],
+      );
+      final living = assessment.isLiving;
       if (living && scope == TreeVisibilityScope.publicLink) continue;
       final normalized = person.copyWith(isLiving: living);
-      if (living && scope.redactsLiving) {
+      if ((living && scope.redactsLiving) ||
+          (original is ProjectedPersonRecord && original.isRedacted)) {
         redacted.add(person.id);
         // Allow-list projection: newly added database fields cannot silently
         // become visible to a shared viewer. Media is non-public by default.
@@ -85,6 +91,12 @@ class FamilyGraph {
       } else {
         visible[person.id] = normalized;
       }
+      visible[person.id] = ProjectedPersonRecord(
+        visible[person.id]!,
+        scope: scope,
+        isRedacted: redacted.contains(person.id),
+        assessment: assessment,
+      );
     }
     final safeFamilies = <FamiliesV2Data>[];
     for (final family in families) {
@@ -171,13 +183,27 @@ class FamilyGraph {
   final Set<String> redactedPersonIds;
   bool isRedacted(String personId) => redactedPersonIds.contains(personId);
 
-  FamilyGraphNode? node(String id) {
+  PersonProjection? node(String id) {
     final value = person(id);
-    return value == null ? null : FamilyGraphNode(value, isRedacted(id));
+    return value == null
+        ? null
+        : PersonProjection(
+            person: value,
+            isRedacted: isRedacted(id),
+            scope: scope,
+            lifespan: assessLifespan(value),
+          );
   }
 
   /// Applying a stricter policy never reloads or resurrects removed data.
   FamilyGraph forScope(TreeVisibilityScope scope, {DateTime? now}) {
+    // A read-only graph cannot mint editor privileges by re-scoping.
+    if (this.scope != TreeVisibilityScope.owner &&
+        this.scope != TreeVisibilityScope.collaborator &&
+        (scope == TreeVisibilityScope.owner ||
+            scope == TreeVisibilityScope.collaborator)) {
+      scope = this.scope;
+    }
     final graph = FamilyGraph.build(
       people: people,
       families: _familiesById.values.toList(),
@@ -367,9 +393,5 @@ class FamilyGrouping {
   final List<String> childIds;
 }
 
-/// Privacy metadata belongs to the graph projection, not the database schema.
-class FamilyGraphNode {
-  const FamilyGraphNode(this.person, this.isRedacted);
-  final GenealogyPerson person;
-  final bool isRedacted;
-}
+/// Compatibility name for existing graph node consumers.
+typedef FamilyGraphNode = PersonProjection;

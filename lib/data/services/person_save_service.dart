@@ -2,6 +2,8 @@ import 'package:drift/drift.dart';
 
 import '../database/app_database.dart';
 import '../models/person_save_data.dart';
+import '../models/person_projection.dart';
+import '../models/tree_visibility_scope.dart';
 import '../repositories/genealogy_repository.dart';
 import '../repositories/relationship_repository.dart';
 
@@ -25,11 +27,23 @@ import '../repositories/relationship_repository.dart';
 /// photo with safe ordering (never delete the old file before the database
 /// update succeeds).
 class PersonSaveService {
-  PersonSaveService(this._database);
+  PersonSaveService(this._database, {this.scope = TreeVisibilityScope.owner});
 
   final AppDatabase _database;
+  final TreeVisibilityScope scope;
 
-  GenealogyRepository get _people => GenealogyRepository(_database);
+  GenealogyRepository get _people =>
+      GenealogyRepository(_database, scope: scope);
+
+  Future<bool> updatePerson(
+    GenealogyPersonsCompanion changes, {
+    required PersonProjection source,
+  }) async {
+    requireEditorScope(scope);
+    source.requireCanEdit();
+    return _people.updatePerson(changes, source: source);
+  }
+
   RelationshipRepository get _relationships =>
       RelationshipRepository(_database);
 
@@ -43,6 +57,7 @@ class PersonSaveService {
     required String childId,
     String relationshipType = 'biological',
   }) {
+    requireEditorScope(scope);
     return _database.transaction(() async {
       final newId = await _people.createPersonFromSave(person, treeId);
       await _relationships.addParentChildRelationshipInTransaction(
@@ -73,6 +88,7 @@ class PersonSaveService {
     String? familyId,
     String relationshipType = 'biological',
   }) {
+    requireEditorScope(scope);
     return _database.transaction(() async {
       final newId = await _people.createPersonFromSave(person, treeId);
       await _relationships.addParentChildRelationshipInTransaction(
@@ -105,6 +121,7 @@ class PersonSaveService {
     required String partnerId,
     bool isPrimary = false,
   }) {
+    requireEditorScope(scope);
     return _database.transaction(() async {
       final newId = await _people.createPersonFromSave(person, treeId);
       await _relationships.addSpouseRelationshipInTransaction(
@@ -135,6 +152,7 @@ class PersonSaveService {
         'sibling relationship could not be established.',
       );
     }
+    requireEditorScope(scope);
     return _database.transaction(() async {
       final newId = await _people.createPersonFromSave(person, treeId);
       for (final parentId in uniqueParents) {
@@ -165,6 +183,7 @@ class PersonSaveService {
     String? familyId,
     String relationshipType = 'biological',
   }) {
+    requireEditorScope(scope);
     return _database.transaction(() async {
       await _relationships.addParentChildRelationshipInTransaction(
         treeId: treeId,
@@ -200,6 +219,7 @@ class PersonSaveService {
     required String personId,
     required String siblingId,
   }) {
+    requireEditorScope(scope);
     return _database.transaction(() async {
       if (personId == siblingId) {
         throw ArgumentError('A person cannot be their own sibling.');

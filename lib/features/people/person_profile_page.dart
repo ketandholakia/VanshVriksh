@@ -1,3 +1,4 @@
+import '../../data/providers/family_graph_provider.dart';
 import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,6 +26,9 @@ class PersonProfilePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final personAsync = ref.watch(personByIdProvider(personId));
+    final canEdit =
+        ref.watch(personProjectionProvider(personId)).asData?.value?.canEdit ??
+        false;
     final parentsAsync = ref.watch(parentItemsProvider(personId));
     final spousesAsync = ref.watch(spouseItemsProvider(personId));
     final childrenAsync = ref.watch(childItemsProvider(personId));
@@ -49,7 +53,7 @@ class PersonProfilePage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Person Profile'),
         actions: [
-          if (relationAvailability.hasMissingParentRelations)
+          if (canEdit && relationAvailability.hasMissingParentRelations)
             PopupMenuButton<_RelationAction>(
               tooltip: 'Add family relation',
               onSelected: (action) {
@@ -80,11 +84,12 @@ class PersonProfilePage extends ConsumerWidget {
                 return items;
               },
             ),
-          IconButton(
-            tooltip: 'Edit',
-            onPressed: () => context.push('/people/$personId/edit'),
-            icon: const Icon(Icons.edit_outlined),
-          ),
+          if (canEdit)
+            IconButton(
+              tooltip: 'Edit',
+              onPressed: () => context.push('/people/$personId/edit'),
+              icon: const Icon(Icons.edit_outlined),
+            ),
         ],
       ),
       body: personAsync.when(
@@ -184,8 +189,10 @@ class PersonProfilePage extends ConsumerWidget {
                   onTree: () => showChartPicker(context, personId),
                   onMedia: () => context.push('/people/$personId/media'),
                   onFacts: () => context.push('/people/$personId/facts'),
-                  onEdit: () => context.push('/people/$personId/edit'),
-                  onDelete: () => _confirmDelete(context, ref),
+                  onEdit: canEdit
+                      ? () => context.push('/people/$personId/edit')
+                      : null,
+                  onDelete: canEdit ? () => _confirmDelete(context, ref) : null,
                 ),
               ),
             ],
@@ -745,8 +752,8 @@ class _ActionDock extends StatelessWidget {
   final VoidCallback onTree;
   final VoidCallback onMedia;
   final VoidCallback onFacts;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -782,32 +789,34 @@ class _ActionDock extends StatelessWidget {
                   onTap: onMedia,
                   compact: compact,
                 ),
-                FloatingActionButton(
-                  onPressed: onEdit,
-                  heroTag: 'profile_fab',
-                  mini: false,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  elevation: 6,
-                  shape: const CircleBorder(),
-                  child: Icon(
-                    Icons.add,
-                    color: Theme.of(context).colorScheme.onPrimary,
-                    size: 30,
+                if (onEdit != null)
+                  FloatingActionButton(
+                    onPressed: onEdit,
+                    heroTag: 'profile_fab',
+                    mini: false,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    elevation: 6,
+                    shape: const CircleBorder(),
+                    child: Icon(
+                      Icons.add,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      size: 30,
+                    ),
                   ),
-                ),
                 _DockAction(
                   icon: Icons.menu_book_outlined,
                   label: 'Facts',
                   onTap: onFacts,
                   compact: compact,
                 ),
-                _DockAction(
-                  icon: Icons.delete_outline,
-                  label: 'Delete',
-                  onTap: onDelete,
-                  danger: true,
-                  compact: compact,
-                ),
+                if (onDelete != null)
+                  _DockAction(
+                    icon: Icons.delete_outline,
+                    label: 'Delete',
+                    onTap: onDelete,
+                    danger: true,
+                    compact: compact,
+                  ),
               ],
             ),
           ),
@@ -828,7 +837,7 @@ class _DockAction extends StatelessWidget {
 
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool danger;
   final bool compact;
 
@@ -891,6 +900,9 @@ class _FamilyRelationsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canEdit =
+        ref.watch(personProjectionProvider(personId)).asData?.value?.canEdit ??
+        false;
     final parentsAsync = ref.watch(parentItemsProvider(personId));
     final spousesAsync = ref.watch(spouseItemsProvider(personId));
     final childrenAsync = ref.watch(childItemsProvider(personId));
@@ -898,7 +910,7 @@ class _FamilyRelationsCard extends ConsumerWidget {
 
     return _InfoCard(
       title: 'Family Relations',
-      trailing: relationAvailability.hasMissingParentRelations
+      trailing: canEdit && relationAvailability.hasMissingParentRelations
           ? PopupMenuButton<_RelationAction>(
               tooltip: 'Add family relation',
               onSelected: (action) {
@@ -940,10 +952,16 @@ class _FamilyRelationsCard extends ConsumerWidget {
             parentsAsync,
             relationKind: _RelationRowKind.parents,
           ),
-          onRemoveDetail: (detail) =>
-              _removeRelation(context, ref, detail, _RelationRowKind.parents),
-          canAdd: relationAvailability.hasMissingParentRelations,
-          onAdd: relationAvailability.hasMissingParentRelations
+          onRemoveDetail: !canEdit
+              ? null
+              : (detail) => _removeRelation(
+                  context,
+                  ref,
+                  detail,
+                  _RelationRowKind.parents,
+                ),
+          canAdd: canEdit && relationAvailability.hasMissingParentRelations,
+          onAdd: canEdit && relationAvailability.hasMissingParentRelations
               ? () => _showRelationChoiceSheet(
                   context: context,
                   personId: personId,
@@ -962,10 +980,16 @@ class _FamilyRelationsCard extends ConsumerWidget {
             spousesAsync,
             relationKind: _RelationRowKind.spouse,
           ),
-          onRemoveDetail: (detail) =>
-              _removeRelation(context, ref, detail, _RelationRowKind.spouse),
-          canAdd: relationAvailability.canAddSpouse,
-          onAdd: relationAvailability.canAddSpouse
+          onRemoveDetail: !canEdit
+              ? null
+              : (detail) => _removeRelation(
+                  context,
+                  ref,
+                  detail,
+                  _RelationRowKind.spouse,
+                ),
+          canAdd: canEdit && relationAvailability.canAddSpouse,
+          onAdd: canEdit && relationAvailability.canAddSpouse
               ? () => _showRelationChoiceSheet(
                   context: context,
                   personId: personId,
@@ -982,10 +1006,16 @@ class _FamilyRelationsCard extends ConsumerWidget {
             childrenAsync,
             relationKind: _RelationRowKind.children,
           ),
-          onRemoveDetail: (detail) =>
-              _removeRelation(context, ref, detail, _RelationRowKind.children),
-          canAdd: relationAvailability.canAddChild,
-          onAdd: relationAvailability.canAddChild
+          onRemoveDetail: !canEdit
+              ? null
+              : (detail) => _removeRelation(
+                  context,
+                  ref,
+                  detail,
+                  _RelationRowKind.children,
+                ),
+          canAdd: canEdit && relationAvailability.canAddChild,
+          onAdd: canEdit && relationAvailability.canAddChild
               ? () => _showRelationChoiceSheet(
                   context: context,
                   personId: personId,
@@ -1002,10 +1032,16 @@ class _FamilyRelationsCard extends ConsumerWidget {
             siblingsAsync,
             relationKind: _RelationRowKind.siblings,
           ),
-          onRemoveDetail: (detail) =>
-              _removeRelation(context, ref, detail, _RelationRowKind.siblings),
-          canAdd: relationAvailability.canAddSibling,
-          onAdd: relationAvailability.canAddSibling
+          onRemoveDetail: !canEdit
+              ? null
+              : (detail) => _removeRelation(
+                  context,
+                  ref,
+                  detail,
+                  _RelationRowKind.siblings,
+                ),
+          canAdd: canEdit && relationAvailability.canAddSibling,
+          onAdd: canEdit && relationAvailability.canAddSibling
               ? () => _showRelationChoiceSheet(
                   context: context,
                   personId: personId,

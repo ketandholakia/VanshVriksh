@@ -204,17 +204,21 @@ class GedcomExporter {
       person.birthDateQualifier,
       person.birthPlace,
     );
-    _addEvent(
-      lines,
-      'DEAT',
-      person.deathDate,
-      person.deathDateQualifier,
-      person.deathPlace,
-    );
-    if (!person.isLiving &&
-        person.deathDate == null &&
-        _nonEmpty(person.deathPlace) == null) {
-      lines.add('1 DEAT Y');
+    final assessment = graph.node(person.id)!.lifespan;
+    if (assessment.hasRecordedDeathEvidence) {
+      if (person.deathDate == null &&
+          _nonEmpty(person.deathDateQualifier) == null &&
+          _nonEmpty(person.deathPlace) == null) {
+        lines.add('1 DEAT Y');
+      } else {
+        _addEvent(
+          lines,
+          'DEAT',
+          person.deathDate,
+          person.deathDateQualifier,
+          person.deathPlace,
+        );
+      }
     }
 
     final occupation = _nonEmpty(person.occupation);
@@ -283,7 +287,11 @@ class GedcomExporter {
     String? qualifier,
     String? place,
   ) {
-    if (date == null && _nonEmpty(place) == null) return;
+    if (date == null &&
+        _nonEmpty(qualifier) == null &&
+        _nonEmpty(place) == null) {
+      return;
+    }
     lines.add('1 $tag');
     final dateText = _formatGedcomDate(date, qualifier);
     if (dateText != null) lines.add('2 DATE $dateText');
@@ -303,7 +311,7 @@ class GedcomExporter {
   /// `DD MMM YYYY`, collapsing 1 January to the bare year (the model does not
   /// track precision, and a bare year re-imports to the same DateTime).
   String? _formatGedcomDate(DateTime? date, String? qualifier) {
-    if (date == null) return null;
+    if (date == null) return _nonEmpty(qualifier);
 
     String dateText;
     if (date.day == 1 && date.month == 1) {

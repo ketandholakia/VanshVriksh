@@ -1,10 +1,89 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:drift/drift.dart';
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
+import 'package:vanshvriksh/data/database/app_database.dart';
 import 'package:vanshvriksh/data/models/family_graph.dart';
 import 'package:vanshvriksh/features/gedcom/gedcom_exporter.dart';
 
-import '../../data/family_privacy_test.dart' show privacyGraph;
+import '../../data/family_privacy_test.dart'
+    show privacyGraph, privacyPerson, reference;
 
 void main() {
+  test(
+    'age heuristic stays visible but never exports recorded death evidence',
+    () {
+      final person = privacyPerson(
+        'Ancestor',
+      ).copyWith(birthDate: Value(DateTime(reference.year - 120)));
+      final graph = FamilyGraph.build(
+        people: {person.id: person},
+        families: [],
+        childLinks: [],
+        now: reference,
+      );
+      for (final scope in [
+        TreeVisibilityScope.owner,
+        TreeVisibilityScope.sharedViewer,
+        TreeVisibilityScope.publicLink,
+        TreeVisibilityScope.gedcomExportRedacted,
+      ]) {
+        final projected = graph.forScope(scope, now: reference);
+        final node = projected.node(person.id)!;
+        expect(node.isRedacted, isFalse);
+        expect(node.lifespan.isLiving, isFalse);
+        expect(node.lifespan.reason, LifespanReason.ageThreshold);
+        for (final mode in GedcomPrivacyMode.values) {
+          final output = GedcomExporter(
+            privacyMode: mode,
+          ).exportGraph(projected);
+          expect(output, contains('1 NAME Ancestor'));
+          expect(output, isNot(contains('1 DEAT')));
+        }
+      }
+    },
+  );
+
+  test('recorded undated evidence emits exactly one DEAT Y', () {
+    for (final type in [null, 'DEAT', 'BURI', 'CREM']) {
+      final person = privacyPerson('Deceased', living: type != null);
+      final graph = FamilyGraph.build(
+        people: {person.id: person},
+        families: [],
+        childLinks: [],
+        now: reference,
+        events: [
+          if (type != null)
+            Event(
+              id: 'e',
+              personId: person.id,
+              eventType: type,
+              isPrimary: false,
+              createdAt: reference,
+              updatedAt: reference,
+            ),
+        ],
+      );
+      final output = const GedcomExporter().exportGraph(graph);
+      expect(RegExp(r'1 DEAT Y').allMatches(output).length, 1);
+    }
+  });
+
+  test(
+    'qualifier-only death is retained as a subrecord, without duplicate DEAT Y',
+    () {
+      final person = privacyPerson(
+        'Qualified',
+      ).copyWith(deathDateQualifier: const Value('BEF 1900'));
+      final graph = FamilyGraph.build(
+        people: {person.id: person},
+        families: [],
+        childLinks: [],
+      );
+      final output = const GedcomExporter().exportGraph(graph);
+      expect(output, contains('1 DEAT\r\n2 DATE BEF 1900'));
+      expect(output, isNot(contains('1 DEAT Y')));
+    },
+  );
   test('default anonymizes living, omits private, preserves FAM structure', () {
     final output = const GedcomExporter().exportGraph(privacyGraph());
     expect(output, contains('1 NAME Living //'));

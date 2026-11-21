@@ -1,3 +1,6 @@
+import '../../data/models/tree_visibility_scope.dart';
+import '../../data/models/person_projection.dart';
+import '../../data/providers/family_graph_provider.dart';
 import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
@@ -599,6 +602,19 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
   }
 
   Future<void> _savePerson() async {
+    final scope = ref.read(treeVisibilityScopeProvider);
+    if (scope != TreeVisibilityScope.owner &&
+        scope != TreeVisibilityScope.collaborator) {
+      return;
+    }
+    PersonProjection? source;
+    if (_isEditMode) {
+      source = await ref.read(
+        personProjectionProvider(widget.personId!).future,
+      );
+      if (source == null || !source.canEdit) return;
+    }
+    if (!mounted) return;
     if (!_formKey.currentState!.validate()) return;
 
     if (_birthDate != null &&
@@ -645,46 +661,56 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
             photoPath = null;
           }
 
-          await repository.updatePerson(
-            GenealogyPersonsCompanion(
-              id: Value(existingPerson.id),
-              firstName: Value(
-                _firstNameController.text.trim().isEmpty
-                    ? 'Unknown'
-                    : _firstNameController.text.trim(),
-              ),
-              middleName: Value(_emptyToNull(_middleNameController.text)),
-              // The form has one surname field; it feeds both the plain surname
-              // and the birth surname.
-              lastName: Value(_emptyToNull(_birthSurnameController.text)),
-              birthSurname: Value(_emptyToNull(_birthSurnameController.text)),
-              marriedSurname: Value(
-                _emptyToNull(_marriedSurnameController.text),
-              ),
-              prefix: Value(_emptyToNull(_prefixController.text)),
-              suffix: Value(_emptyToNull(_suffixController.text)),
-              nickname: Value(_emptyToNull(_nicknameController.text)),
-              gender: Value(_gender),
-              birthDate: Value(_birthDate),
-              deathDate: Value(_deathDate),
-              // Preserve undated deceased evidence when editing other fields.
-              isLiving: Value(
-                inferIsLiving(
-                  existingPerson.copyWith(
-                    birthDate: Value(_birthDate),
-                    deathDate: Value(_deathDate),
+          await ref
+              .read(personSaveServiceProvider)
+              .updatePerson(
+                GenealogyPersonsCompanion(
+                  id: Value(existingPerson.id),
+                  firstName: Value(
+                    _firstNameController.text.trim().isEmpty
+                        ? 'Unknown'
+                        : _firstNameController.text.trim(),
                   ),
+                  middleName: Value(_emptyToNull(_middleNameController.text)),
+                  // The form has one surname field; it feeds both the plain surname
+                  // and the birth surname.
+                  lastName: Value(_emptyToNull(_birthSurnameController.text)),
+                  birthSurname: Value(
+                    _emptyToNull(_birthSurnameController.text),
+                  ),
+                  marriedSurname: Value(
+                    _emptyToNull(_marriedSurnameController.text),
+                  ),
+                  prefix: Value(_emptyToNull(_prefixController.text)),
+                  suffix: Value(_emptyToNull(_suffixController.text)),
+                  nickname: Value(_emptyToNull(_nicknameController.text)),
+                  gender: Value(_gender),
+                  birthDate: Value(_birthDate),
+                  deathDate: Value(_deathDate),
+                  // Preserve undated deceased evidence when editing other fields.
+                  isLiving: Value(
+                    !assessLifespan(
+                      existingPerson.copyWith(
+                        birthDate: Value(_birthDate),
+                        deathDate: Value(_deathDate),
+                      ),
+                      now: DateTime.now(),
+                    ).hasRecordedDeathEvidence,
+                  ),
+                  birthPlace: Value(_emptyToNull(_birthPlaceController.text)),
+                  currentPlace: Value(
+                    _emptyToNull(_currentPlaceController.text),
+                  ),
+                  biography: Value(_emptyToNull(_bioController.text)),
+                  notes: Value(_emptyToNull(_notesController.text)),
+                  medicalNotes: Value(
+                    _emptyToNull(_medicalNotesController.text),
+                  ),
+                  isPrivate: Value(_isPrivate),
+                  profilePhotoPath: Value(photoPath),
                 ),
-              ),
-              birthPlace: Value(_emptyToNull(_birthPlaceController.text)),
-              currentPlace: Value(_emptyToNull(_currentPlaceController.text)),
-              biography: Value(_emptyToNull(_bioController.text)),
-              notes: Value(_emptyToNull(_notesController.text)),
-              medicalNotes: Value(_emptyToNull(_medicalNotesController.text)),
-              isPrivate: Value(_isPrivate),
-              profilePhotoPath: Value(photoPath),
-            ),
-          );
+                source: source!,
+              );
 
           if (existingPerson.profilePhotoPath != null &&
               existingPerson.profilePhotoPath != photoPath) {
@@ -876,6 +902,18 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    final scope = ref.watch(treeVisibilityScopeProvider);
+    final projection = _isEditMode
+        ? ref.watch(personProjectionProvider(widget.personId!)).asData?.value
+        : null;
+    if ((scope != TreeVisibilityScope.owner &&
+            scope != TreeVisibilityScope.collaborator) ||
+        (_isEditMode && projection != null && !projection.canEdit)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Read-only profile')),
+        body: const Center(child: Text('This profile cannot be edited.')),
+      );
+    }
     final dateFormat =
         ref.watch(dateDisplayFormatProvider).value ?? dateDisplayFormatDefault;
     if (_isEditMode) {

@@ -10,17 +10,26 @@ remains a full local backup.
 
 ## Lifespan
 
-`inferIsLiving` delegates to one scalar rule shared with legacy date formatters:
+`assessLifespan` returns a `LifespanAssessment` with `reason`, `isLiving`
+and `hasRecordedDeathEvidence`. The boolean `inferIsLiving` API remains compatible
+and delegates to this assessment. Evidence takes precedence over the age heuristic:
 
-* Stored `isLiving == false` means explicitly deceased in the current schema.
-* Any death date, nonempty death qualifier or death place implies deceased.
-* Graph loading folds death, burial and cremation events (including undated
-  facts) into that flag before calling inference. GEDCOM import preserves
-  undated DEAT/BURI evidence as well.
-* A birth year more than 110 calendar years before the reference year implies
-  deceased; exactly 110 does not. Qualifier strings containing a year are
-  supported when a parsed date is absent.
-* No evidence means potentially living. Tests can supply `now` for determinism.
+* `explicitDeath`: stored `isLiving == false`, a death date, nonempty death
+  qualifier, or death place.
+* `deathEvent`: recorded `DEAT` / death event, even without a date.
+* `burialOrCremationEvent`: recorded `BURI` / burial or `CREM` / cremation event.
+* `ageThreshold`: birth year more than 110 calendar years before the reference
+  year, without recorded death evidence. Exactly 110 remains potentially living.
+  Birth qualifiers containing a year work when a parsed birth date is absent.
+* `potentiallyLiving`: recent birth or unknown dates, conservatively living.
+
+Only the first three reasons have recorded death evidence. Graph rows retain
+assessment provenance separately from their normalized `isLiving` value, including
+across re-scoping. An age-only ancestor is visible without living-person redaction,
+but is **not** asserted deceased in GEDCOM: no `DEAT Y` or `DEAT` subrecord is
+fabricated. Recorded death evidence emits a death subrecord when dates, qualifiers
+or places exist, otherwise exactly one `DEAT Y`. Owner row-to-companion conversion
+and form saves do not persist the age heuristic as an explicit deceased flag.
 
 No schema changes are necessary. This checkout declares schema **15**; that
 existing version is deliberately unchanged (the task description mentioned 16).
@@ -61,7 +70,33 @@ or method options for `includeLiving` (still excludes private records) or
 `includeAllWithPrivate`. Redacted INDI records contain `1 NAME Living //` and
 FAMC/FAMS links only. No dates, places, SEX, UUID, notes or alternate names are
 emitted. FAM structural links use only surviving cross-references. Unknown-date
-deceased records export `DEAT Y` so explicit status survives a round trip.
+records with recorded death evidence export `DEAT Y` so that evidence survives a
+round trip; age-threshold inference alone never does.
 
 `hideYearsForLiving` remains cosmetic and cannot unredact a graph. It now also
 suppresses age text, which otherwise reveals the hidden birth year.
+
+## Read-only write boundary
+
+`FamilyGraph.node` and `personProjectionProvider` expose `PersonProjection`, an
+immutable read view which is neither `PersonSaveData` nor a Drift companion.
+It carries `scope`, `isRedacted`, and `lifespan`; `canEdit` requires an unredacted
+owner or collaborator projection. Profile edit/delete and relationship mutation
+actions are hidden otherwise, and direct non-editor form routes are read-only.
+
+Save inputs remain typed domain inputs/partial Drift companions, never projections.
+The form uses `PersonSaveService.updatePerson` with a required source projection;
+the repository validates any supplied source and matching person ID before writing.
+`ReadOnlyProjectionException` rejects redacted and non-editor sources. Legacy graph
+row consumers retain a guarded `ProjectedPersonRecord`: `copyWith` and
+`copyWithCompanion` preserve provenance, and `toCompanion` / `toColumns` reject
+read-only rows. Re-scoping cannot restore redacted data or grant editor privileges.
+
+Repository and save-service providers inherit `treeVisibilityScopeProvider`;
+non-editor instances reject person creates, updates and deletes even if a caller
+manually reconstructs a companion without source metadata. Trusted local code can
+still construct an owner repository (the backwards-compatible default), and raw
+DAOs remain internal trusted persistence APIs. These guards prevent accidental
+projection overwrites, **not** hostile code, authentication, or server authorization.
+No local guard can recover provenance deliberately discarded into manually rebuilt
+values used with an explicitly trusted owner repository.
