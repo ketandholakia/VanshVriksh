@@ -50,17 +50,19 @@ void main() {
       expect(result.text, contains('Émile'));
     });
 
-    test('falls back to Latin-1 for a CHAR ANSEL declaration', () {
-      // 0xE9 in Latin-1 is é.
+    test('honours a CHAR ANSEL declaration with prefix diacritics', () {
+      // ANSEL acute accent precedes the base letter, unlike Unicode.
       const asciiHead = '0 HEAD\n1 CHAR ANSEL\n1 NAME ';
       final bytes = <int>[
         ...asciiHead.codeUnits,
-        0xE9,
+        0xE2,
+        0x65,
         ...'mile /Zola/'.codeUnits,
       ];
       final result = GedcomDecoding.decodeToString(bytes);
       expect(result.encoding, 'ANSEL');
       expect(result.text, contains('mile'));
+      expect(result.text, contains('e\u0301mile'));
     });
 
     test('falls back to Latin-1 when the bytes are not valid UTF-8', () {

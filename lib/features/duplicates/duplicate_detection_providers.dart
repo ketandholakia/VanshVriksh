@@ -54,7 +54,7 @@ final duplicateCandidatesProvider = FutureProvider<List<DuplicateCandidate>>((
     for (var j = i + 1; j < people.length; j++) {
       final a = people[i];
       final b = people[j];
-      final match = _scoreDuplicate(a, b);
+      final match = scoreDuplicate(a, b);
       if (match == null) continue;
       final preview = await repository.getMergePreview(
         survivorId: match.primary.id,
@@ -88,7 +88,12 @@ final duplicateCandidatesProvider = FutureProvider<List<DuplicateCandidate>>((
   return candidates;
 });
 
-DuplicateCandidate? _scoreDuplicate(GenealogyPerson a, GenealogyPerson b) {
+DuplicateCandidate? scoreDuplicate(
+  GenealogyPerson a,
+  GenealogyPerson b, {
+  int sharedParents = 0,
+  int sharedPartners = 0,
+}) {
   final nameA = _normalizedName(a);
   final nameB = _normalizedName(b);
   final fullNameMatch = nameA.isNotEmpty && nameA == nameB;
@@ -120,18 +125,21 @@ DuplicateCandidate? _scoreDuplicate(GenealogyPerson a, GenealogyPerson b) {
       _normalizedText(a.lastName) == _normalizedText(b.lastName) &&
       _normalizedText(a.lastName).isNotEmpty;
 
-  final score = _duplicateScore(
-    fullNameMatch: fullNameMatch,
-    nameSimilarity: nameSimilarity,
-    nameDistance: nameDistance,
-    structuredMatch: structuredMatch,
-    structuredSimilarity: structuredSimilarity,
-    sameBirthYear: sameBirthYear,
-    closeBirthYear: closeBirthYear,
-    sameDeathYear: sameDeathYear,
-    closeDeathYear: closeDeathYear,
-    sameLastName: sameLastName,
-  );
+  final score =
+      _duplicateScore(
+        fullNameMatch: fullNameMatch,
+        nameSimilarity: nameSimilarity,
+        nameDistance: nameDistance,
+        structuredMatch: structuredMatch,
+        structuredSimilarity: structuredSimilarity,
+        sameBirthYear: sameBirthYear,
+        closeBirthYear: closeBirthYear,
+        sameDeathYear: sameDeathYear,
+        closeDeathYear: closeDeathYear,
+        sameLastName: sameLastName,
+      ) +
+      sharedParents * 15 +
+      sharedPartners * 10;
 
   if (score < 62) return null;
 
@@ -331,11 +339,11 @@ String _structuredKey(GenealogyPerson person) {
 
 String _normalizedName(GenealogyPerson person) {
   final name = _displayName(person);
-  return name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+  return normalizeDuplicateName(name);
 }
 
 String _normalizedText(String? value) {
-  return value?.trim().toLowerCase() ?? '';
+  return normalizeDuplicateName(value ?? '');
 }
 
 double _similarity(String a, String b) {
@@ -369,4 +377,40 @@ int _levenshtein(String a, String b) {
   }
 
   return prev[b.length];
+}
+
+/// Shared conservative transliteration. Non-Latin scripts are retained rather
+/// than erased; decomposed ANSEL and common Latin spellings converge.
+String normalizeDuplicateName(String value) {
+  var text = value.toLowerCase();
+  const groups = {
+    'àáâãäåāăą': 'a',
+    'çćč': 'c',
+    'ďđ': 'd',
+    'èéêëēėęě': 'e',
+    'ìíîïīı': 'i',
+    'ł': 'l',
+    'ñńň': 'n',
+    'òóôõöøōơ': 'o',
+    'ř': 'r',
+    'śšş': 's',
+    'ť': 't',
+    'ùúûüūůư': 'u',
+    'ýÿ': 'y',
+    'źżž': 'z',
+  };
+  for (final entry in groups.entries) {
+    for (final rune in entry.key.runes) {
+      text = text.replaceAll(String.fromCharCode(rune), entry.value);
+    }
+  }
+  return text
+      .replaceAll('æ', 'ae')
+      .replaceAll('œ', 'oe')
+      .replaceAll('ß', 'ss')
+      .replaceAll('þ', 'th')
+      .replaceAll('ð', 'd')
+      .replaceAll(RegExp(r'[\u0300-\u036f]'), '')
+      .replaceAll(RegExp(r'[^\p{L}\p{M}\p{N}]+', unicode: true), ' ')
+      .trim();
 }

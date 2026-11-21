@@ -239,6 +239,10 @@ class FamilyGraph {
   /// use this.
   FamiliesV2Data? familyById(String familyId) => _familiesById[familyId];
 
+  /// All privacy-projected unions, including a single partner without children.
+  /// Unlike chart groupings this does not omit non-renderable unions.
+  Iterable<FamiliesV2Data> get visibleFamilies => _familiesById.values;
+
   /// The recorded parents of [personId], resolved to people.
   List<GenealogyPerson> parentsOf(String personId) {
     final result = <String, GenealogyPerson>{};

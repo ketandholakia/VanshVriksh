@@ -100,3 +100,72 @@ DAOs remain internal trusted persistence APIs. These guards prevent accidental
 projection overwrites, **not** hostile code, authentication, or server authorization.
 No local guard can recover provenance deliberately discarded into manually rebuilt
 values used with an explicitly trusted owner repository.
+
+## Hardened GEDCOM import (schema 15)
+
+The import notifier passes the current trusted visibility scope; only owner and
+collaborator imports may write. Import never saves graph projections. `RESN`
+restrictions fail closed (`privacyLevel > 0`), and integrity results read through
+the scoped graph rather than exposing raw dates/names to a shared viewer.
+
+The pipeline decodes UTF-8/BOM, UTF-16 LE/BE (BOM or detectable zero-byte pattern),
+declared ANSEL prefix diacritics and spacing characters, and declared ASCII.
+Malformed UTF-8 uses replacement characters instead of throwing; undefined ANSEL
+bytes use U+FFFD. Legacy ANSI/IBMPC remain best-effort Latin-1 fallbacks.
+`CONT` adds a newline and `CONC` concatenates without trimming significant value
+spaces, even after nested subrecords. GEDCOM 7 structures with familiar tags are
+tolerated, including source/note pointers; this is not a complete GEDCOM 7 adapter
+(calendar escapes, all extension tags and media payloads are not interpreted).
+
+Each batch has a UUID namespace. UUIDv5 maps `(tree, batch, record kind, xref)`
+deterministically; supplying `batchId` makes that mapping reproducible. A fresh
+default batch retains overlapping imports as new records for duplicate review.
+Replaying the same batch ID fails atomically rather than overwriting existing
+records. Duplicate xrefs use the first definition with a warning; dangling and
+circular pointers are reported. Invalid date expressions are retained verbatim
+and reported, never coerced into fabricated dates.
+
+`HUSB`/`WIFE` map through `canonicalPartnerSlots`; single-parent display slots use
+recorded gender. Multiple unions reuse the same person rows. Schema 15 permits
+only one row per partner pair, so repeated FAM records for that pair coalesce,
+with extra metadata retained in person-scoped research notes and a warning.
+`PEDI` under INDI/FAMC (or tolerant CHIL/PEDI) maps birth to `biological`, adopted,
+foster, step, or unknown. Missing reciprocal CHIL entries can be recovered from
+FAMC. Undated `DEAT` is explicit evidence; `BURI`/`CREM` are retained as events so
+`LifespanAssessment` preserves burial/cremation provenance without dates.
+
+Full date expressions and precision are retained in existing qualifier fields,
+including `BET ... AND ...`; export preserves these expressions. SQLite date
+columns retain the app's existing local-midnight convention. Chronology uses
+UTC calendar intervals (not timezone instants): year/month precision is expanded,
+BEF/AFT have open bounds, and ABT/EST/CAL use a documented +/-2-year policy window.
+Only provable interval contradictions warn. Biological parent checks cover birth
+ordering, parent age below 12, maternal post-death births and paternal births more
+than nine calendar months after death. Death-before-birth and marriage-before-
+partner-birth also warn. Non-biological parentage is exempt from biological age
+checks. Warnings never reject otherwise valid parentage.
+
+The shared duplicate scorer uses normalized names, common Latin transliteration,
+birth/death year proximity and shared parent/partner names. Imported candidates
+create canonical `duplicate_markers`, never automatic merges or overwrites.
+An iterative reachability guard quarantines cyclic family-child links; Kahn's
+topological check validates accepted ancestry and the repository transaction
+rechecks each parent edge. A family-child row implies all parents, so the whole
+row is quarantined if any implied edge cycles. Candidate ancestor/descendant
+merges are reported unsafe and remain review markers; the merge transaction
+independently refuses such merges in either direction.
+
+Schema 15 has no dedicated source/identifier table. `_UID` populates `uuid`, and
+`_UID`, `REFN`, `AFN`, referenced source text/citation details and notes are also
+retained in person-scoped `research_notes` with GEDCOM provenance. Source counts
+count persisted person-scoped citations (not distinct global source definitions);
+note counts include identifier/xref provenance notes. Unreferenced global source
+records are not imported into a tree-level table because research notes have no
+tree foreign key. This avoids creating unscoped cross-tree data.
+
+All person, family, child-link, event, research-note and marker inserts run in one
+Drift transaction. Unexpected persistence failures roll back the entire batch;
+known cyclic links are deliberately skipped and reported. `GedcomImportReport`
+(compatible with the previous `GedcomImportResult` name) returns actual counts,
+xref mappings, parser/reference warnings, quarantined links, unsafe merge pairs
+and chronology warnings. The import details dialog exposes those warnings.

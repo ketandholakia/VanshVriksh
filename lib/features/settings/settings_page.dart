@@ -1279,11 +1279,15 @@ Future<void> _importGedcom(BuildContext context, WidgetRef ref) async {
       if (context.mounted) {
         final summary = StringBuffer(
           'Imported ${importResult.people} people and ${importResult.families} '
-          'families.',
+          'families, ${importResult.childLinks} child links, ${importResult.sources} sources, and ${importResult.notes} notes. '
+          '${importResult.duplicateMarkers} duplicate pairs need review.',
         );
         if (importResult.hasWarnings) {
           summary.write(
-            ' ${importResult.warnings.length} record(s) were skipped.',
+            ' ${importResult.quarantinedCyclicEdges.length} cyclic links quarantined; '
+            '${importResult.chronologyWarnings.length} chronology warnings; '
+            '${importResult.unsafeMergeCandidates.length} unsafe merge candidates; '
+            '${importResult.warnings.length} parser/reference warnings.',
           );
         }
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1298,7 +1302,22 @@ Future<void> _importGedcom(BuildContext context, WidgetRef ref) async {
                         builder: (dialogContext) => AlertDialog(
                           title: const Text('GEDCOM import warnings'),
                           content: SingleChildScrollView(
-                            child: Text(importResult.warnings.join('\n')),
+                            child: Text(
+                              [
+                                ...importResult.warnings,
+                                ...importResult.quarantinedCyclicEdges.map(
+                                  (e) =>
+                                      'Quarantined ${e.familyId} → ${e.childId}: ${e.reason}',
+                                ),
+                                ...importResult.chronologyWarnings.map(
+                                  (w) => '${w.code}: ${w.message}',
+                                ),
+                                ...importResult.unsafeMergeCandidates.map(
+                                  (m) =>
+                                      'Merge blocked: ancestry connects ${m.firstId} and ${m.secondId}',
+                                ),
+                              ].join('\n'),
+                            ),
                           ),
                           actions: [
                             TextButton(

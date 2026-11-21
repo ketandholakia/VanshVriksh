@@ -179,7 +179,7 @@ void main() {
       (person) => person.firstName == 'Approx',
     );
     expect(approx.birthDate, DateTime(1870, 5, 1));
-    expect(approx.birthDateQualifier, 'ABT');
+    expect(approx.birthDateQualifier, 'ABT MAY 1870');
 
     final yearOnly = imported.firstWhere(
       (person) => person.firstName == 'YearOnly',

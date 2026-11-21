@@ -581,6 +581,14 @@ class GenealogyRepository {
     // by the user.
     return _database.transaction(() async {
       // 1. Partnerships.
+      requireEditorScope(scope);
+      await RelationshipRepository(
+        _database,
+      ).assertMergeCreatesNoCycleInTransaction(
+        treeId: survivor.treeId,
+        firstId: survivorId,
+        secondId: duplicateId,
+      );
       for (final family in await _personDao.getFamiliesForPerson(duplicateId)) {
         final duplicateIsHusband = family.husbandId == duplicateId;
         final otherPartnerId = duplicateIsHusband

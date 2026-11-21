@@ -34,36 +34,21 @@ class GedcomParser {
     final stack = <GedcomNode>[];
 
     for (var line in lines) {
-      line = line.trim();
+      line = line.replaceFirst(RegExp(r'^\uFEFF'), '').trimLeft();
       if (line.isEmpty) continue;
 
-      final parts = line.split(' ');
-      if (parts.length < 2) continue;
-
-      final level = int.tryParse(parts[0]);
+      final match = RegExp(
+        r'^(\d+)\s+(?:(@[^@\s]+@)\s+)?([A-Za-z_][A-Za-z_0-9]*)(?:[ \t](.*))?$',
+      ).firstMatch(line);
+      if (match == null) continue;
+      final level = int.tryParse(match[1]!);
       if (level == null) continue;
-
-      String? id;
-      String tag;
-      String? value;
-
-      if (parts[1].startsWith('@') && parts[1].endsWith('@')) {
-        id = parts[1];
-        if (parts.length > 2) {
-          tag = parts[2];
-          if (parts.length > 3) {
-            value = parts.sublist(3).join(' ');
-          }
-        } else {
-          continue;
-        }
-      } else {
-        tag = parts[1];
-        if (parts.length > 2) {
-          value = parts.sublist(2).join(' ');
-        }
+      final id = match[2];
+      final tag = match[3]!.toUpperCase();
+      final value = match[4];
+      while (stack.isNotEmpty && stack.last.level >= level) {
+        stack.removeLast();
       }
-
       final node = GedcomNode(level: level, id: id, tag: tag, value: value);
 
       if (tag == 'CONT' || tag == 'CONC') {

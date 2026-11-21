@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/providers/database_provider.dart';
+import '../../data/providers/tree_visibility_scope_provider.dart';
 import 'gedcom_importer.dart';
 import 'gedcom_parser.dart';
 
@@ -21,7 +22,10 @@ class GedcomImportNotifier extends AsyncNotifier<GedcomImportResult?> {
     state = await AsyncValue.guard(() async {
       final nodes = await GedcomParser.parseFile(file);
       final db = ref.read(databaseProvider);
-      final importer = GedcomImporter(db);
+      final importer = GedcomImporter(
+        db,
+        scope: ref.read(treeVisibilityScopeProvider),
+      );
       return importer.importGedcom(nodes, treeId);
     });
 

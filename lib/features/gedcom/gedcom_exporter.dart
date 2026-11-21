@@ -324,6 +324,8 @@ class GedcomExporter {
     }
 
     final q = (qualifier ?? '').trim().toUpperCase();
+    // Imported schema-15 qualifiers retain the full date expression/precision.
+    if (RegExp(r'\d').hasMatch(q)) return q;
     return _knownQualifiers.contains(q) ? '$q $dateText' : dateText;
   }
 

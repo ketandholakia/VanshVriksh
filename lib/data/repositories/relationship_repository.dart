@@ -208,6 +208,25 @@ class RelationshipRepository {
     }
   }
 
+  /// Identifying ancestors with descendants collapses a path into a cycle.
+  /// Use the same transactional reachability guard in both directions.
+  Future<void> assertMergeCreatesNoCycleInTransaction({
+    required String treeId,
+    required String firstId,
+    required String secondId,
+  }) async {
+    await assertParentageCreatesNoCycleInTransaction(
+      treeId: treeId,
+      parentId: firstId,
+      childId: secondId,
+    );
+    await assertParentageCreatesNoCycleInTransaction(
+      treeId: treeId,
+      parentId: secondId,
+      childId: firstId,
+    );
+  }
+
   /// A biological parent must be born before the child. Unknown dates pass —
   /// the check only guards against recordable contradictions.
   void _assertPlausibleBiologicalParentage(
