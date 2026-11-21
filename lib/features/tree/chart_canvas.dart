@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -209,7 +210,8 @@ class ChartPersonCard extends StatelessWidget {
       person.birthDate,
       person.deathDate,
       dateFormat,
-      isLiving: person.isLiving,
+      person: person,
+      isLiving: inferIsLiving(person),
       hideYearsForLiving: hideYearsForLiving,
     );
 
@@ -252,7 +254,7 @@ class ChartPersonCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      if (!person.isLiving)
+                      if (!inferIsLiving(person))
                         Icon(
                           Icons.person_off_outlined,
                           size: 13,

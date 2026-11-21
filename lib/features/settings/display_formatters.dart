@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../data/database/app_database.dart';
+import '../../data/models/person_lifespan_policy.dart';
 import 'app_settings_provider.dart';
 
 String formatDateForDisplay(
@@ -29,11 +30,21 @@ String formatLifespanForDisplay(
   DateTime? birthDate,
   DateTime? deathDate,
   DateDisplayFormat format, {
-  bool isLiving = false,
+  bool? isLiving,
   bool hideYearsForLiving = false,
+  GenealogyPerson? person,
+  DateTime? now,
 }) {
+  isLiving = person != null
+      ? inferIsLiving(person, now: now)
+      : inferLivingFromFacts(
+          birthDate: birthDate,
+          deathDate: deathDate,
+          isDeceased: isLiving == false,
+          now: now,
+        );
   final hideYear = isLiving && hideYearsForLiving;
-  final today = DateTime.now();
+  final today = now ?? DateTime.now();
   final birth = birthDate == null
       ? null
       : formatDateForDisplay(birthDate, format, hideYear: hideYear);
@@ -50,7 +61,7 @@ String formatLifespanForDisplay(
   }
 
   if (birth != null) {
-    if (isLiving) {
+    if (isLiving && !hideYear) {
       final age = _calculateAge(birthDate!, today);
       return 'Born $birth (Age: $age)';
     }

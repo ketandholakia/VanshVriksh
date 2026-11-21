@@ -1,3 +1,4 @@
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -105,13 +106,14 @@ class PersonProfilePage extends ConsumerWidget {
           final birthDateText = formatDateForDisplay(
             person.birthDate,
             dateFormat,
-            hideYear: person.isLiving && hideYearsForLiving,
+            hideYear: inferIsLiving(person) && hideYearsForLiving,
           );
           final lifespanText = formatLifespanForDisplay(
             person.birthDate,
             person.deathDate,
             dateFormat,
-            isLiving: person.isLiving,
+            person: person,
+            isLiving: inferIsLiving(person),
             hideYearsForLiving: hideYearsForLiving,
           );
 
@@ -142,7 +144,7 @@ class PersonProfilePage extends ConsumerWidget {
                   _ProfileSummaryCard(
                     displayName: _displayName(person),
                     gender: person.gender,
-                    isLiving: person.isLiving,
+                    isLiving: inferIsLiving(person),
                     profilePhotoPath: person.profilePhotoPath,
                     photoFitMode: photoFitMode,
                     birthPlace: person.birthPlace,
@@ -153,7 +155,7 @@ class PersonProfilePage extends ConsumerWidget {
                   _LifeOverviewCard(
                     birthDateText: birthDateText,
                     birthPlace: person.birthPlace,
-                    ageText: _ageText(person.birthDate, person.isLiving),
+                    ageText: _ageText(person.birthDate, inferIsLiving(person)),
                     currentPlace: person.currentPlace,
                   ),
                   const SizedBox(height: 12),

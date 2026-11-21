@@ -62,7 +62,9 @@ void main() {
 
   /// Export [db], import the result into a fresh database, return it.
   Future<AppDatabase> roundTrip() async {
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     final target = await createTestDatabase();
     final nodes = GedcomParser.parseLines(const LineSplitter().convert(gedcom));
     await GedcomImporter(target).importGedcom(nodes, treeId);
@@ -72,7 +74,9 @@ void main() {
 
   test('produces a well-formed document', () async {
     await personName(firstName: 'Solo');
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
 
     expect(gedcom, startsWith('0 HEAD\r\n'));
     expect(gedcom, contains('1 GEDC\r\n2 VERS 5.5.1\r\n2 FORM LINEAGE-LINKED'));
@@ -83,7 +87,9 @@ void main() {
   });
 
   test('an empty tree exports only the envelope', () async {
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(gedcom, isNot(contains(' INDI')));
     expect(gedcom, isNot(contains(' FAM')));
   });
@@ -160,7 +166,9 @@ void main() {
     );
     await personName(firstName: 'YearOnly', birthDate: DateTime(1900));
 
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(gedcom, contains('2 DATE ABT MAY 1870'));
     expect(gedcom, contains('2 DATE 1900'));
 
@@ -182,7 +190,9 @@ void main() {
   test('round-trips multi-line notes through CONT', () async {
     await personName(firstName: 'Noted', notes: 'line one\nline two');
 
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(gedcom, contains('1 NOTE line one'));
     expect(gedcom, contains('2 CONT line two'));
 
@@ -207,7 +217,9 @@ void main() {
       wifeId: await personName(firstName: 'Second Wife', gender: 'female'),
     );
 
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(gedcom, contains('0 @F1@ FAM'));
     expect(gedcom, contains('0 @F2@ FAM'));
     // Two families, each with two partners: four FAMS lines in total.
@@ -250,14 +262,20 @@ void main() {
       parentId: father,
     );
 
-    final first = await GedcomExporter().exportTree(db, treeId);
-    final second = await GedcomExporter().exportTree(db, treeId);
+    final first = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
+    final second = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(first, second);
   });
 
   test('carries the stable uuid as _UID', () async {
     await personName(firstName: 'Identified');
-    final gedcom = await GedcomExporter().exportTree(db, treeId);
+    final gedcom = await GedcomExporter(
+      privacyMode: GedcomPrivacyMode.includeLiving,
+    ).exportTree(db, treeId);
     expect(gedcom, matches(RegExp(r'1 _UID [0-9a-f-]{36}')));
   });
 }

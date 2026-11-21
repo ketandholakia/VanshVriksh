@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -10,6 +9,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+
+import '../../data/models/person_lifespan_policy.dart';
+
 // Only `Value` is needed from drift here; importing it wholesale would clash
 // with Flutter's own `Column`/`Table` widgets.
 import 'package:drift/drift.dart' show Value;
@@ -665,9 +667,15 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
               gender: Value(_gender),
               birthDate: Value(_birthDate),
               deathDate: Value(_deathDate),
-              // Derived from the death date the user just entered, so it is
-              // written explicitly rather than defaulting to "alive".
-              isLiving: Value(_deathDate == null),
+              // Preserve undated deceased evidence when editing other fields.
+              isLiving: Value(
+                inferIsLiving(
+                  existingPerson.copyWith(
+                    birthDate: Value(_birthDate),
+                    deathDate: Value(_deathDate),
+                  ),
+                ),
+              ),
               birthPlace: Value(_emptyToNull(_birthPlaceController.text)),
               currentPlace: Value(_emptyToNull(_currentPlaceController.text)),
               biography: Value(_emptyToNull(_bioController.text)),
@@ -716,7 +724,10 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
           notes: _emptyToNull(_notesController.text),
           medicalNotes: _emptyToNull(_medicalNotesController.text),
           isPrivate: _isPrivate,
-          isLiving: _deathDate == null,
+          isLiving: inferLivingFromFacts(
+            birthDate: _birthDate,
+            deathDate: _deathDate,
+          ),
         );
 
         final saveService = ref.read(personSaveServiceProvider);

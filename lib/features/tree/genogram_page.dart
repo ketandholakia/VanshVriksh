@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -866,7 +867,7 @@ class GenogramPainter extends CustomPainter {
     }
 
     // Genogram deceased mark: a cross through the shape.
-    if (person.deathDate != null || !person.isLiving) {
+    if (!inferIsLiving(person)) {
       final cross = Paint()
         ..color = color
         ..strokeWidth = 2

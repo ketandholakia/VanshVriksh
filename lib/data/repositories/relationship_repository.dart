@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:drift/drift.dart';
 import 'package:rxdart/rxdart.dart';
 
@@ -598,12 +599,16 @@ class RelationshipRepository {
     return g == 'F' || g == 'FEMALE';
   }
 
-  /// Loads one tree's whole family structure in **three** queries.
+  /// Loads one tree's structure and death/burial evidence before privacy filtering.
   ///
   /// The tree and fan-chart views traverse the family graph repeatedly; asking
   /// the database for parents/spouses/children once per node turns a single
   /// rebuild into hundreds of queries. This returns the graph those views walk.
-  Future<FamilyGraph> loadFamilyGraph(String treeId) async {
+  Future<FamilyGraph> loadFamilyGraph(
+    String treeId, {
+    TreeVisibilityScope scope = TreeVisibilityScope.owner,
+    DateTime? now,
+  }) async {
     final people = await (_database.select(
       _database.genealogyPersons,
     )..where((t) => t.treeId.equals(treeId) & t.isDeleted.equals(false))).get();
@@ -619,10 +624,18 @@ class RelationshipRepository {
               ))
               .get();
 
-    return FamilyGraph(
+    final events = people.isEmpty
+        ? <Event>[]
+        : await (_database.select(
+            _database.events,
+          )..where((t) => t.personId.isIn(people.map((p) => p.id)))).get();
+    return FamilyGraph.build(
       people: {for (final person in people) person.id: person},
       families: families,
       childLinks: childLinks,
+      events: events,
+      scope: scope,
+      now: now,
     );
   }
 

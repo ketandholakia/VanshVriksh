@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/providers/family_graph_provider.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers/genealogy_repository_provider.dart';
-import '../../data/providers/relationship_repository_provider.dart';
 import '../people/people_providers.dart';
 import '../settings/app_settings_provider.dart';
 import '../settings/fan_chart_settings_provider.dart';
@@ -39,20 +39,21 @@ final basicFamilyTreeProvider =
       ref.watch(personRelationshipsProvider(personId));
 
       final personRepository = ref.watch(genealogyRepositoryProvider);
-      final relationshipRepository = ref.watch(relationshipRepositoryProvider);
 
-      final rootPerson = await personRepository.getPersonById(personId);
+      var rootPerson = await personRepository.getPersonById(personId);
       if (rootPerson == null || rootPerson.isDeleted) {
         return null;
       }
 
       // One graph load instead of three separate relationship queries.
-      final graph = await relationshipRepository.loadFamilyGraph(
-        rootPerson.treeId,
+      final graph = await ref.watch(
+        familyGraphProvider(rootPerson.treeId).future,
       );
+      rootPerson = graph.person(personId);
+      if (rootPerson == null) return null;
 
       return BasicFamilyTreeData(
-        rootPerson: graph.person(personId) ?? rootPerson,
+        rootPerson: rootPerson,
         parents: graph.parentsOf(personId),
         spouses: graph.spousesOf(personId),
         children: graph.childrenOf(personId),
@@ -67,17 +68,18 @@ final multiGenFamilyTreeProvider =
       ref.watch(personRelationshipsProvider(personId));
 
       final personRepository = ref.watch(genealogyRepositoryProvider);
-      final relationshipRepository = ref.watch(relationshipRepositoryProvider);
 
-      final rootPerson = await personRepository.getPersonById(personId);
+      var rootPerson = await personRepository.getPersonById(personId);
       if (rootPerson == null || rootPerson.isDeleted) return null;
 
       // The whole traversal runs against one in-memory graph. Previously every
       // node cost separate parents/spouses/children queries, so a three-up,
       // two-down walk of a few dozen people issued hundreds of queries.
-      final graph = await relationshipRepository.loadFamilyGraph(
-        rootPerson.treeId,
+      final graph = await ref.watch(
+        familyGraphProvider(rootPerson.treeId).future,
       );
+      rootPerson = graph.person(personId);
+      if (rootPerson == null) return null;
 
       final nodes = <String, GenealogyPerson>{rootPerson.id: rootPerson};
       final visitedNodes = <String>{rootPerson.id};
@@ -151,18 +153,19 @@ final ancestryFanChartProvider =
       ref.watch(personRelationshipsProvider(personId));
 
       final personRepository = ref.watch(genealogyRepositoryProvider);
-      final relationshipRepository = ref.watch(relationshipRepositoryProvider);
 
-      final rootPerson = await personRepository.getPersonById(personId);
+      var rootPerson = await personRepository.getPersonById(personId);
       if (rootPerson == null || rootPerson.isDeleted) {
         return null;
       }
 
       // One graph load for the whole fan: the loop below asks for parents of many
       // people, generation after generation.
-      final graph = await relationshipRepository.loadFamilyGraph(
-        rootPerson.treeId,
+      final graph = await ref.watch(
+        familyGraphProvider(rootPerson.treeId).future,
       );
+      rootPerson = graph.person(personId);
+      if (rootPerson == null) return null;
 
       final maxGenerations = await ref.watch(
         fanChartAncestorGenerationsProvider.future,

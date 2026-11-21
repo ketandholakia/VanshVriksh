@@ -1,4 +1,10 @@
+import 'package:drift/drift.dart';
+
 import '../database/app_database.dart';
+import 'person_lifespan_policy.dart';
+import 'tree_visibility_scope.dart';
+
+export 'tree_visibility_scope.dart';
 
 /// An in-memory view of one tree's family structure.
 ///
@@ -11,11 +17,148 @@ import '../database/app_database.dart';
 /// Only live rows are included: this is the view the UI renders, so deleted
 /// people, dissolved families and removed child links are absent by construction.
 class FamilyGraph {
-  FamilyGraph({
+  factory FamilyGraph({
     required Map<String, GenealogyPerson> people,
     required List<FamiliesV2Data> families,
     required List<FamilyChildrenV2Data> childLinks,
-  }) : people = Map.unmodifiable(people),
+    TreeVisibilityScope scope = TreeVisibilityScope.owner,
+    DateTime? now,
+    Iterable<Event> events = const [],
+  }) => FamilyGraph.build(
+    people: people,
+    families: families,
+    childLinks: childLinks,
+    scope: scope,
+    now: now,
+    events: events,
+  );
+
+  /// All public construction paths enforce the same absent-by-construction
+  /// boundary. No original person/family row is retained behind redacted data.
+  factory FamilyGraph.build({
+    required Map<String, GenealogyPerson> people,
+    required List<FamiliesV2Data> families,
+    required List<FamilyChildrenV2Data> childLinks,
+    TreeVisibilityScope scope = TreeVisibilityScope.owner,
+    DateTime? now,
+    Iterable<Event> events = const [],
+  }) {
+    final reference = now ?? DateTime.now();
+    final deathFacts = {
+      for (final event in events)
+        if (isDeathOrBurialEvent(event.eventType)) event.personId,
+    };
+    final visible = <String, GenealogyPerson>{};
+    final redacted = <String>{};
+    for (final original in people.values) {
+      if (original.isDeleted) continue;
+      if (!scope.includesPrivate &&
+          (original.isPrivate || original.privacyLevel > 0)) {
+        continue;
+      }
+      final person = deathFacts.contains(original.id)
+          ? original.copyWith(isLiving: false)
+          : original;
+      final living = inferIsLiving(person, now: reference);
+      if (living && scope == TreeVisibilityScope.publicLink) continue;
+      final normalized = person.copyWith(isLiving: living);
+      if (living && scope.redactsLiving) {
+        redacted.add(person.id);
+        // Allow-list projection: newly added database fields cannot silently
+        // become visible to a shared viewer. Media is non-public by default.
+        visible[person.id] = GenealogyPerson(
+          id: person.id,
+          firstName: person.firstName,
+          middleName: person.middleName,
+          lastName: person.lastName,
+          gender: person.gender,
+          displayNameFormat: 'birth_married',
+          isLiving: true,
+          isPrivate: false,
+          privacyLevel: 0,
+          treeId: person.treeId,
+          uuid: '',
+          isDeleted: false,
+          createdAt: DateTime.utc(1970),
+          updatedAt: DateTime.utc(1970),
+        );
+      } else {
+        visible[person.id] = normalized;
+      }
+    }
+    final safeFamilies = <FamiliesV2Data>[];
+    for (final family in families) {
+      if (family.isDeleted) continue;
+      final husband = visible.containsKey(family.husbandId)
+          ? family.husbandId
+          : null;
+      final wife = visible.containsKey(family.wifeId) ? family.wifeId : null;
+      if (husband == null && wife == null) continue;
+      final sensitive =
+          !scope.includesPrivate &&
+          (husband != family.husbandId ||
+              wife != family.wifeId ||
+              redacted.contains(husband) ||
+              redacted.contains(wife) ||
+              childLinks.any(
+                (link) =>
+                    link.familyId == family.id &&
+                    (!visible.containsKey(link.childId) ||
+                        redacted.contains(link.childId)),
+              ));
+      // Family notes, names and marriage details can identify omitted people.
+      safeFamilies.add(
+        sensitive
+            ? FamiliesV2Data(
+                id: family.id,
+                treeId: family.treeId,
+                husbandId: husband,
+                wifeId: wife,
+                wifeTookHusbandName: false,
+                husbandTookWifeName: false,
+                hyphenatedSurname: false,
+                noNameChange: false,
+                wifeRevertedToMaiden: false,
+                husbandRevertedName: false,
+                relationshipType: family.relationshipType,
+                isPrimaryMarriage: family.isPrimaryMarriage,
+                isDeleted: false,
+                createdAt: DateTime.utc(1970),
+                updatedAt: DateTime.utc(1970),
+              )
+            : family.copyWith(
+                husbandId: Value(husband),
+                wifeId: Value(wife),
+                privateNotes: scope.includesPrivate
+                    ? Value(family.privateNotes)
+                    : const Value(null),
+              ),
+      );
+    }
+    final familyIds = {for (final family in safeFamilies) family.id};
+    return FamilyGraph._(
+      people: visible,
+      families: safeFamilies,
+      childLinks: [
+        for (final link in childLinks)
+          if (!link.isDeleted &&
+              visible.containsKey(link.childId) &&
+              familyIds.contains(link.familyId))
+            link,
+      ],
+      scope: scope,
+      redactedPersonIds: redacted,
+    );
+  }
+
+  FamilyGraph._({
+    required Map<String, GenealogyPerson> people,
+    required List<FamiliesV2Data> families,
+    required List<FamilyChildrenV2Data> childLinks,
+    required this.scope,
+    required Set<String> redactedPersonIds,
+  }) : redactedPersonIds = Set.unmodifiable(redactedPersonIds),
+       people = Map.unmodifiable(people),
        _familiesById = {for (final family in families) family.id: family},
        _familiesByPartner = _indexFamiliesByPartner(families),
        _linksByFamily = _indexLinksByFamily(childLinks),
@@ -23,6 +166,36 @@ class FamilyGraph {
 
   /// Every person in the tree, by id.
   final Map<String, GenealogyPerson> people;
+
+  final TreeVisibilityScope scope;
+  final Set<String> redactedPersonIds;
+  bool isRedacted(String personId) => redactedPersonIds.contains(personId);
+
+  FamilyGraphNode? node(String id) {
+    final value = person(id);
+    return value == null ? null : FamilyGraphNode(value, isRedacted(id));
+  }
+
+  /// Applying a stricter policy never reloads or resurrects removed data.
+  FamilyGraph forScope(TreeVisibilityScope scope, {DateTime? now}) {
+    final graph = FamilyGraph.build(
+      people: people,
+      families: _familiesById.values.toList(),
+      childLinks: _linksByFamily.values.expand((links) => links).toList(),
+      scope: scope,
+      now: now,
+    );
+    return FamilyGraph._(
+      people: graph.people,
+      families: graph._familiesById.values.toList(),
+      childLinks: graph._linksByFamily.values.expand((links) => links).toList(),
+      scope: scope,
+      redactedPersonIds: {
+        ...graph.redactedPersonIds,
+        ...redactedPersonIds.where(graph.contains),
+      },
+    );
+  }
 
   final Map<String, FamiliesV2Data> _familiesById;
   final Map<String, List<FamiliesV2Data>> _familiesByPartner;
@@ -192,4 +365,11 @@ class FamilyGrouping {
 
   /// Children of this union, oldest first where birth order is recorded.
   final List<String> childIds;
+}
+
+/// Privacy metadata belongs to the graph projection, not the database schema.
+class FamilyGraphNode {
+  const FamilyGraphNode(this.person, this.isRedacted);
+  final GenealogyPerson person;
+  final bool isRedacted;
 }

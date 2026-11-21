@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -664,7 +665,8 @@ class _TreePersonCard extends StatelessWidget {
                               person.birthDate,
                               person.deathDate,
                               dateFormat,
-                              isLiving: person.isLiving,
+                              person: person,
+                              isLiving: inferIsLiving(person),
                               hideYearsForLiving: hideYearsForLiving,
                             ),
                             maxLines: 1,

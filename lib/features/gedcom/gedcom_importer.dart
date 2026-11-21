@@ -137,6 +137,8 @@ class GedcomImporter {
           deathDate: Value(deatDate.date),
           deathDateQualifier: Value(deatDate.qualifier),
           deathPlace: Value(deatPlace),
+          // Undated DEAT/BURI facts must survive import as explicit evidence.
+          isLiving: Value(deatNode == null && node.getChild('BURI') == null),
           notes: Value(noteNode?.value),
           createdAt: Value(DateTime.now()),
           updatedAt: Value(DateTime.now()),

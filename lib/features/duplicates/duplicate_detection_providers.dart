@@ -1,3 +1,4 @@
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -298,7 +299,7 @@ int _completenessScore(GenealogyPerson person) {
     score++;
   }
 
-  if (!person.isLiving) score++;
+  if (!inferIsLiving(person)) score++;
   if (person.isPrivate) score++;
   return score;
 }

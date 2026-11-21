@@ -2,6 +2,8 @@ import '../../data/database/app_database.dart';
 import '../../data/models/family_graph.dart';
 import '../../data/repositories/relationship_repository.dart';
 
+enum GedcomPrivacyMode { redactLiving, includeLiving, includeAllWithPrivate }
+
 /// Exports a tree as GEDCOM 5.5.1 (LINEAGE-LINKED, UTF-8).
 ///
 /// The unit of export is the whole tree: every live person becomes an INDI
@@ -26,10 +28,20 @@ import '../../data/repositories/relationship_repository.dart';
 ///
 /// What is deliberately not exported yet: the free-form `events` and
 /// `research_notes` tables (the importer has no matching tags to read back),
-/// media, and custom event types. The `isPrivate` flag is not a filter — the
-/// user explicitly asks for the file, so everything in the tree goes into it.
+/// media, and custom event types. Private records require an explicit opt-in;
+/// living individuals are anonymous by default.
 class GedcomExporter {
-  const GedcomExporter();
+  const GedcomExporter({this.privacyMode = GedcomPrivacyMode.redactLiving});
+
+  final GedcomPrivacyMode privacyMode;
+
+  TreeVisibilityScope _scope(GedcomPrivacyMode mode) => switch (mode) {
+    GedcomPrivacyMode.redactLiving => TreeVisibilityScope.gedcomExportRedacted,
+    GedcomPrivacyMode.includeLiving =>
+      TreeVisibilityScope.gedcomExportIncludeLiving,
+    GedcomPrivacyMode.includeAllWithPrivate =>
+      TreeVisibilityScope.gedcomExportFull,
+  };
 
   static const String _appName = 'VANSHVRIKSH';
   static const String _appVersion = '1.0.0';
@@ -57,13 +69,21 @@ class GedcomExporter {
   };
 
   /// Loads [treeId] and returns the GEDCOM document.
-  Future<String> exportTree(AppDatabase db, String treeId) async {
-    final graph = await RelationshipRepository(db).loadFamilyGraph(treeId);
-    return exportGraph(graph);
+  Future<String> exportTree(
+    AppDatabase db,
+    String treeId, {
+    GedcomPrivacyMode? privacyMode,
+  }) async {
+    final mode = privacyMode ?? this.privacyMode;
+    final graph = await RelationshipRepository(
+      db,
+    ).loadFamilyGraph(treeId, scope: _scope(mode));
+    return exportGraph(graph, privacyMode: mode);
   }
 
   /// Formats the live family structure of [graph] as GEDCOM text.
-  String exportGraph(FamilyGraph graph) {
+  String exportGraph(FamilyGraph graph, {GedcomPrivacyMode? privacyMode}) {
+    graph = graph.forScope(_scope(privacyMode ?? this.privacyMode));
     final people = graph.people.values.toList()..sort(_byName);
     final personXref = <String, String>{
       for (var i = 0; i < people.length; i++) people[i].id: '@I${i + 1}@',
@@ -137,6 +157,17 @@ class GedcomExporter {
   ) {
     lines.add('0 ${personXref[person.id]} INDI');
 
+    if (graph.isRedacted(person.id)) {
+      lines.add('1 NAME Living //');
+      for (final grouping in asChild) {
+        lines.add('1 FAMC ${familyXref[grouping.familyId]}');
+      }
+      for (final grouping in asPartner) {
+        lines.add('1 FAMS ${familyXref[grouping.familyId]}');
+      }
+      return;
+    }
+
     // 1 NAME <given> /<surname>/ <suffix>
     final given = [
       ?_nonEmpty(person.firstName),
@@ -180,6 +211,11 @@ class GedcomExporter {
       person.deathDateQualifier,
       person.deathPlace,
     );
+    if (!person.isLiving &&
+        person.deathDate == null &&
+        _nonEmpty(person.deathPlace) == null) {
+      lines.add('1 DEAT Y');
+    }
 
     final occupation = _nonEmpty(person.occupation);
     if (occupation != null) lines.add('1 OCCU $occupation');

@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -777,7 +778,7 @@ class _RadialFanChartPainter extends CustomPainter {
 
     final subtitlePainter = TextPainter(
       text: TextSpan(
-        text: rootPerson.isLiving ? 'Living root' : 'Root person',
+        text: inferIsLiving(rootPerson) ? 'Living root' : 'Root person',
         style: TextStyle(fontSize: 11, color: colorScheme.onSurfaceVariant),
       ),
       textDirection: TextDirection.ltr,

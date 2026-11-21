@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../models/person_lifespan_policy.dart';
 import '../../core/utils/id_generator.dart';
 import '../database/app_database.dart';
 import '../database/daos/genealogy_person_dao.dart';
@@ -791,9 +792,17 @@ class GenealogyRepository {
           profilePhotoPath: Value(
             _keep(survivor.profilePhotoPath, duplicate.profilePhotoPath),
           ),
-          // Life status follows the merged death date rather than keeping the
-          // survivor's flag regardless of the data.
-          isLiving: Value(mergedDeathDate == null),
+          // Any death evidence survives a merge, including an undated flag.
+          isLiving: Value(
+            inferIsLiving(
+                  survivor.copyWith(
+                    birthDate: Value(mergedBirthDate),
+                    deathDate: Value(mergedDeathDate),
+                  ),
+                  now: now,
+                ) &&
+                inferIsLiving(duplicate, now: now),
+          ),
           // Privacy is the union of both records, and the stricter level wins.
           isPrivate: Value(survivor.isPrivate || duplicate.isPrivate),
           privacyLevel: Value(

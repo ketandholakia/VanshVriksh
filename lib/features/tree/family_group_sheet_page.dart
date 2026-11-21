@@ -1,12 +1,13 @@
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/providers/family_graph_provider.dart';
 import '../../data/database/app_database.dart';
 import '../../core/extensions/genealogy_person_extensions.dart';
 import '../../data/providers/genealogy_repository_provider.dart';
-import '../../data/providers/relationship_repository_provider.dart';
 import '../people/people_providers.dart';
 import '../settings/app_settings_provider.dart';
 import '../settings/display_formatters.dart';
@@ -114,15 +115,15 @@ final familyGroupSheetProvider =
     FutureProvider.family<FamilyGroupSheetData?, String>((ref, personId) async {
       ref.watch(personRelationshipsProvider(personId));
 
-      final person = await ref
+      var person = await ref
           .watch(genealogyRepositoryProvider)
           .getPersonById(personId);
       if (person == null || person.isDeleted) return null;
 
-      final graph = await ref
-          .watch(relationshipRepositoryProvider)
-          .loadFamilyGraph(person.treeId);
+      final graph = await ref.watch(familyGraphProvider(person.treeId).future);
 
+      person = graph.person(personId);
+      if (person == null) return null;
       final groups = <NuclearFamily>[];
       for (final grouping in graph.familiesAmong({personId})) {
         if (!grouping.partnerIds.contains(personId)) continue;
@@ -310,7 +311,8 @@ class _NuclearFamilyCard extends ConsumerWidget {
     person.birthDate,
     person.deathDate,
     dateFormat,
-    isLiving: person.isLiving,
+    person: person,
+    isLiving: inferIsLiving(person),
   );
 }
 
@@ -414,7 +416,8 @@ String _personLine(GenealogyPerson person, DateDisplayFormat dateFormat) {
     person.birthDate,
     person.deathDate,
     dateFormat,
-    isLiving: person.isLiving,
+    person: person,
+    isLiving: inferIsLiving(person),
   );
   return [
     person.fullName,

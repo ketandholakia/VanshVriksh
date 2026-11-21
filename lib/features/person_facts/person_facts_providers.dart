@@ -2,14 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/database/app_database.dart';
 import '../../data/providers/events_repository_provider.dart';
+import '../../data/providers/family_graph_provider.dart';
 import '../../data/providers/research_notes_repository_provider.dart';
 
 final eventsByPersonProvider = StreamProvider.family<List<Event>, String>((
   ref,
   personId,
-) {
+) async* {
   final repository = ref.watch(eventsRepositoryProvider);
-  return repository.watchEventsForPerson(personId).map((events) {
+  if (!await ref.watch(personRelatedDataAllowedProvider(personId).future)) {
+    yield <Event>[];
+    return;
+  }
+  yield* repository.watchEventsForPerson(personId).map((events) {
     final sorted = [...events];
     sorted.sort((a, b) {
       final aSort = a.dateSort;
@@ -33,9 +38,13 @@ final eventsByPersonProvider = StreamProvider.family<List<Event>, String>((
 });
 
 final researchNotesByPersonProvider =
-    StreamProvider.family<List<ResearchNote>, String>((ref, personId) {
+    StreamProvider.family<List<ResearchNote>, String>((ref, personId) async* {
       final repository = ref.watch(researchNotesRepositoryProvider);
-      return repository.watchNotesForPerson(personId).map((notes) {
+      if (!await ref.watch(personRelatedDataAllowedProvider(personId).future)) {
+        yield <ResearchNote>[];
+        return;
+      }
+      yield* repository.watchNotesForPerson(personId).map((notes) {
         final sorted = [...notes];
         sorted.sort((a, b) {
           final aSort = a.noteDateSort;

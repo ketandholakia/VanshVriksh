@@ -1,3 +1,4 @@
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -173,7 +174,7 @@ class _PeopleListPageState extends ConsumerState<PeopleListPage> {
                       gender: person.gender,
                       birthDate: person.birthDate,
                       deathDate: person.deathDate,
-                      isLiving: person.isLiving,
+                      isLiving: inferIsLiving(person),
                       birthPlace: person.birthPlace,
                       profilePhotoPath: person.profilePhotoPath,
                       dateFormat: dateFormat,
@@ -241,8 +242,8 @@ enum PersonListFilter {
   bool matches(GenealogyPerson person) {
     return switch (this) {
       PersonListFilter.all => true,
-      PersonListFilter.living => person.isLiving,
-      PersonListFilter.deceased => !person.isLiving,
+      PersonListFilter.living => inferIsLiving(person),
+      PersonListFilter.deceased => !inferIsLiving(person),
       PersonListFilter.withPhotos =>
         (person.profilePhotoPath ?? '').trim().isNotEmpty,
       PersonListFilter.missingPhotos =>

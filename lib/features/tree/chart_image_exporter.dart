@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -202,7 +203,8 @@ class ChartBitmapPainter {
       person.birthDate,
       person.deathDate,
       dateFormat,
-      isLiving: person.isLiving,
+      person: person,
+      isLiving: inferIsLiving(person),
       hideYearsForLiving: hideYearsForLiving,
     );
     TextPainter? lifespanSpan;

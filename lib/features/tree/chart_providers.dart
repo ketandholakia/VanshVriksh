@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/providers/family_graph_provider.dart';
 import '../../data/database/app_database.dart';
 import '../../data/models/family_graph.dart';
 import '../../data/providers/genealogy_repository_provider.dart';
@@ -167,9 +168,7 @@ final pedigreeChartProvider = FutureProvider.family<DirectLineData?, String>((
       .getPersonById(personId);
   if (person == null || person.isDeleted) return null;
 
-  final graph = await ref
-      .watch(relationshipRepositoryProvider)
-      .loadFamilyGraph(person.treeId);
+  final graph = await ref.watch(familyGraphProvider(person.treeId).future);
   if (!graph.contains(personId)) return null;
 
   final maxGenerations = await ref.watch(
@@ -187,9 +186,7 @@ final descendantChartProvider =
           .getPersonById(personId);
       if (person == null || person.isDeleted) return null;
 
-      final graph = await ref
-          .watch(relationshipRepositoryProvider)
-          .loadFamilyGraph(person.treeId);
+      final graph = await ref.watch(familyGraphProvider(person.treeId).future);
       if (!graph.contains(personId)) return null;
 
       return walkDescendants(graph, personId);
@@ -221,9 +218,7 @@ final hourglassChartProvider =
           .getPersonById(personId);
       if (person == null || person.isDeleted) return null;
 
-      final graph = await ref
-          .watch(relationshipRepositoryProvider)
-          .loadFamilyGraph(person.treeId);
+      final graph = await ref.watch(familyGraphProvider(person.treeId).future);
       if (!graph.contains(personId)) return null;
 
       final maxGenerations = await ref.watch(
@@ -268,9 +263,7 @@ final bowTieChartProvider = FutureProvider.family<BowTieChartData?, String>((
       .getPersonById(personId);
   if (person == null || person.isDeleted) return null;
 
-  final graph = await ref
-      .watch(relationshipRepositoryProvider)
-      .loadFamilyGraph(person.treeId);
+  final graph = await ref.watch(familyGraphProvider(person.treeId).future);
   if (!graph.contains(personId)) return null;
 
   final maxGenerations = await ref.watch(
@@ -354,9 +347,7 @@ final genogramChartProvider = FutureProvider.family<GenogramChartData?, String>(
         .getPersonById(personId);
     if (person == null || person.isDeleted) return null;
 
-    final graph = await ref
-        .watch(relationshipRepositoryProvider)
-        .loadFamilyGraph(person.treeId);
+    final graph = await ref.watch(familyGraphProvider(person.treeId).future);
     if (!graph.contains(personId)) return null;
 
     final maxGenerations = await ref.watch(
@@ -388,7 +379,13 @@ final genogramChartProvider = FutureProvider.family<GenogramChartData?, String>(
       descendants: descendants,
       families: families,
       childLinkTypes: childLinkTypes,
-      bonds: bonds,
+      bonds: [
+        for (final bond in bonds)
+          if (graph.contains(bond.personAId) &&
+              graph.contains(bond.personBId) &&
+              graph.scope.includesPrivate)
+            bond,
+      ],
       medicalNotes: {
         for (final person in graph.people.values)
           if (person.medicalNotes?.trim().isNotEmpty ?? false)

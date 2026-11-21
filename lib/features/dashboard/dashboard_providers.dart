@@ -1,3 +1,4 @@
+import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants/app_constants.dart';
@@ -44,10 +45,10 @@ final dashboardStatsProvider = Provider<AsyncValue<DashboardStats>>((ref) {
               }).length;
 
               final livingMembers = people
-                  .where((person) => person.isLiving)
+                  .where((person) => inferIsLiving(person))
                   .length;
               final deceasedMembers = people
-                  .where((person) => !person.isLiving)
+                  .where((person) => !inferIsLiving(person))
                   .length;
 
               return AsyncValue.data(
@@ -84,7 +85,7 @@ final upcomingBirthdaysProvider = Provider<List<UpcomingBirthday>>((ref) {
       for (final person in people) {
         final birthDate = person.birthDate;
         if (birthDate == null) continue;
-        if (!person.isLiving) continue;
+        if (!inferIsLiving(person)) continue;
 
         var nextBirthday = _safeBirthday(
           today.year,
@@ -130,7 +131,7 @@ int _countUpcomingBirthdays(List<GenealogyPerson> people) {
   for (final person in people) {
     final birthDate = person.birthDate;
     if (birthDate == null) continue;
-    if (!person.isLiving) continue;
+    if (!inferIsLiving(person)) continue;
 
     var nextBirthday = _safeBirthday(
       today.year,
