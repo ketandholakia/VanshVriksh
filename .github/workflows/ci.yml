@@ -12,9 +12,9 @@
 # baselines through Phase 4. Do not bump it here; SDK upgrades are a separate
 # decision.
 #
-# Analyzer note: `flutter analyze` currently reports 0 errors plus 3
+# Analyzer note: `flutter analyze` currently reports 0 errors plus 2
 # intentionally deferred diagnostics (Drift web deprecation, Drift indexedDb
-# experimental, one settings mounted-check). Those are documented follow-ups,
+# experimental). Those are documented follow-ups,
 # not failures: `--no-fatal-infos --no-fatal-warnings` keeps the step failing
 # only on analyzer errors, same as locally.
 

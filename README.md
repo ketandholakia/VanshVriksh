@@ -39,8 +39,8 @@ flutter test
 flutter build web --debug
 ```
 
-`flutter analyze` reports 0 errors; 3 diagnostics (Drift web deprecation, Drift indexedDb
-experimental, one settings mounted-check) are intentionally deferred follow-ups, not failures.
+`flutter analyze` reports 0 errors; 2 diagnostics (Drift web deprecation and Drift
+indexedDb experimental) are intentionally deferred follow-ups, not failures.
 
 ## License
 
