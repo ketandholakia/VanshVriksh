@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -98,9 +99,11 @@ Future<void> exportGedcom(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) Navigator.of(context).pop();
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to export GEDCOM: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to export GEDCOM. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 }
@@ -189,9 +192,11 @@ Future<void> importGedcom(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) Navigator.of(context).pop();
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to import GEDCOM: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to import GEDCOM. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 }

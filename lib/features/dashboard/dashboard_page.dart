@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -44,7 +45,9 @@ class DashboardPage extends ConsumerWidget {
               error: (error, stackTrace) => Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Failed to load dashboard: $error'),
+                  child: Text(
+                    'Failed to load dashboard. ${userErrorMessage(error)}',
+                  ),
                 ),
               ),
               data: (stats) => _StatsGrid(stats: stats),

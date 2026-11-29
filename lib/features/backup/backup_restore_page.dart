@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -94,9 +95,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Backup failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Backup failed. ${userErrorMessage(e)}')),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -213,9 +214,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Restore failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Restore failed. ${userErrorMessage(e)}')),
+      );
     } finally {
       if (mounted) {
         setState(() {

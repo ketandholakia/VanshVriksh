@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import '../../data/models/tree_visibility_scope.dart';
 import '../../data/models/person_projection.dart';
 import '../../data/providers/family_graph_provider.dart';
@@ -329,7 +330,11 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not determine current location: $e')),
+        SnackBar(
+          content: Text(
+            'Could not determine current location. ${userErrorMessage(e)}',
+          ),
+        ),
       );
     } finally {
       if (mounted) {
@@ -829,9 +834,11 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to save person: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save person. ${userErrorMessage(e)}'),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {

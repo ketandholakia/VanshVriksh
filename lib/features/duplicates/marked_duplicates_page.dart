@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -576,9 +577,11 @@ class _MarkedDuplicatesPageState extends ConsumerState<MarkedDuplicatesPage> {
     } catch (e) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to merge people: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to merge people. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 }

@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import '../../data/providers/family_graph_provider.dart';
 import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
 import 'package:flutter/material.dart';
@@ -248,9 +249,11 @@ class PersonProfilePage extends ConsumerWidget {
     } catch (e) {
       if (!context.mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to delete person: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete person. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 
@@ -1231,7 +1234,11 @@ class _FamilyRelationsCard extends ConsumerWidget {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not remove relationship: $e')),
+        SnackBar(
+          content: Text(
+            'Could not remove relationship. ${userErrorMessage(e)}',
+          ),
+        ),
       );
     }
   }

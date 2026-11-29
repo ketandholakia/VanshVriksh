@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -67,9 +68,9 @@ class _PersonMediaGalleryPageState
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to add media: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to add media. ${userErrorMessage(e)}')),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -122,9 +123,11 @@ class _PersonMediaGalleryPageState
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to delete media: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete media. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 

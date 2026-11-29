@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'dart:math' as math;
 
 import 'package:vanshvriksh/data/models/person_lifespan_policy.dart';
@@ -60,7 +61,11 @@ class _GenogramChartPageState extends ConsumerState<GenogramChartPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not export the genogram: $e')),
+        SnackBar(
+          content: Text(
+            'Could not export the genogram. ${userErrorMessage(e)}',
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -539,9 +544,11 @@ class _DriftSafeAnnotationsSheetState
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Could not save the bond: $e')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not save the bond. ${userErrorMessage(e)}'),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _saving = false);
