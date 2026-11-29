@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 /// Decodes GEDCOM bytes to lines, honouring the encodings real-world files
 /// actually use.
@@ -16,11 +15,6 @@ class GedcomDecoding {
   static List<String> decodeLinesSync(List<int> bytes) {
     final decoded = decodeToString(bytes);
     return const LineSplitter().convert(decoded.text);
-  }
-
-  static Future<List<String>> decodeLines(File file) async {
-    final bytes = await file.readAsBytes();
-    return decodeLinesSync(bytes);
   }
 
   /// Decodes [bytes] and reports which encoding won.

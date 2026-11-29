@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../../core/utils/run_computation.dart'
+    if (dart.library.html) '../../core/utils/run_computation_stub.dart';
 import 'gedcom_decoder.dart';
 
 class GedcomNode {
@@ -25,8 +27,20 @@ class GedcomNode {
 
 class GedcomParser {
   static Future<List<GedcomNode>> parseFile(File file) async {
-    final lines = await GedcomDecoding.decodeLines(file);
-    return parseLines(lines);
+    final bytes = await file.readAsBytes();
+    return parseBytes(bytes);
+  }
+
+  /// Decodes and parses [bytes] off the UI isolate.
+  ///
+  /// Encoding detection and line parsing are pure CPU work proportional to
+  /// the file size; a large GEDCOM would otherwise freeze the interface for
+  /// the whole decode. Callers inside a database transaction may await this
+  /// freely — no database state crosses the isolate boundary.
+  static Future<List<GedcomNode>> parseBytes(List<int> bytes) {
+    return runComputation(
+      () => parseLines(GedcomDecoding.decodeLinesSync(bytes)),
+    );
   }
 
   static List<GedcomNode> parseLines(List<String> lines) {

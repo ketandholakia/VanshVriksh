@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'duplicate_detection_providers.dart';
+import '../../data/models/duplicate_scoring.dart';
 
 class DuplicateScoringToggle extends StatefulWidget {
   const DuplicateScoringToggle({

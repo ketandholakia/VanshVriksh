@@ -1,17 +1,18 @@
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/utils/run_computation.dart'
+    if (dart.library.html) '../../core/utils/run_computation_stub.dart';
 import '../../data/database/app_database.dart';
 import '../../data/models/ancestry_dag.dart';
+import '../../data/models/duplicate_scoring.dart';
 import '../../data/models/person_projection.dart';
 import '../../data/models/relationship_edges.dart';
 import '../../data/models/tree_visibility_scope.dart';
 import '../../data/repositories/genealogy_repository.dart';
 import '../../data/repositories/relationship_repository.dart';
-import '../duplicates/duplicate_detection_providers.dart';
 import '../integrity/chronology_validator.dart';
 import '../integrity/genealogy_date.dart';
-import 'gedcom_decoder.dart';
 import 'gedcom_parser.dart';
 
 class QuarantinedParentage {
@@ -75,11 +76,12 @@ class GedcomImporter {
     List<int> bytes,
     String treeId, {
     String? batchId,
-  }) => importGedcom(
-    GedcomParser.parseLines(GedcomDecoding.decodeLinesSync(bytes)),
-    treeId,
-    batchId: batchId,
-  );
+  }) async {
+    // Decoding and parsing are pure CPU proportional to the file size, so
+    // they run off the UI isolate.
+    final nodes = await GedcomParser.parseBytes(bytes);
+    return importGedcom(nodes, treeId, batchId: batchId);
+  }
 
   /// Fresh batch namespaces deliberately retain overlapping imports for review.
   /// Supplying a batchId makes xref UUID mapping reproducible; replaying a used
@@ -530,73 +532,62 @@ class GedcomImporter {
             .putIfAbsent(edge.parentId, () => {})
             .add(edge.childId);
       }
-      Set<String> context(String person) => finalEdges
-          .where((e) => e.childId == person)
-          .map(
-            (e) => normalizeDuplicateName(
-              '${byId[e.parentId]?.firstName ?? ''} ${byId[e.parentId]?.lastName ?? ''}',
-            ),
-          )
-          .toSet();
+      // Parent and partner name contexts, one pass each over the edge and
+      // family lists instead of a full scan per person.
+      String normalizedNameOf(GenealogyPerson person) => normalizeDuplicateName(
+        '${person.firstName} ${person.lastName ?? ''}',
+      );
+      final parentNameContexts = <String, Set<String>>{};
+      for (final edge in finalEdges) {
+        final parent = byId[edge.parentId];
+        if (parent == null) continue;
+        parentNameContexts
+            .putIfAbsent(edge.childId, () => <String>{})
+            .add(normalizedNameOf(parent));
+      }
       final families =
           await (_db.select(_db.familiesV2)..where(
                 (f) => f.treeId.equals(treeId) & f.isDeleted.equals(false),
               ))
               .get();
-      Set<String> partnersOf(String person) => families
-          .where((f) => f.husbandId == person || f.wifeId == person)
-          .map((f) => f.husbandId == person ? f.wifeId : f.husbandId)
-          .whereType<String>()
-          .map(
-            (id) => normalizeDuplicateName(
-              '${byId[id]?.firstName ?? ''} ${byId[id]?.lastName ?? ''}',
-            ),
-          )
-          .toSet();
+      final partnerNameContexts = <String, Set<String>>{};
+      for (final family in families) {
+        final husbandId = family.husbandId;
+        final wifeId = family.wifeId;
+        if (husbandId == null || wifeId == null) continue;
+        final husband = byId[husbandId];
+        final wife = byId[wifeId];
+        if (husband == null || wife == null) continue;
+        partnerNameContexts
+            .putIfAbsent(husbandId, () => <String>{})
+            .add(normalizedNameOf(wife));
+        partnerNameContexts
+            .putIfAbsent(wifeId, () => <String>{})
+            .add(normalizedNameOf(husband));
+      }
+      // Score the imported records against everyone off the UI isolate; the
+      // transaction stays open and only the marker writes touch the database.
+      final importedIds = personIds.values.toSet();
+      final markerPlans = await _planDuplicateMarkersInBackground(
+        people: people,
+        importedIds: importedIds,
+        existingIds: existingIds,
+        parentNameContexts: parentNameContexts,
+        partnerNameContexts: partnerNameContexts,
+        ancestry: finalDag,
+      );
       final unsafe = <UnsafeMergeCandidate>[];
-      final parentContexts = {
-        for (final person in people) person.id: context(person.id),
-      };
-      final partnerContexts = {
-        for (final person in people) person.id: partnersOf(person.id),
-      };
-      final imported = people
-          .where((p) => personIds.values.contains(p.id))
-          .toList();
-      final compared = <String>{};
-      for (final person in imported) {
-        for (final other in people) {
-          if (other.id == person.id) continue;
-          final pair = [person.id, other.id]..sort();
-          if (!compared.add(pair.join(':'))) continue;
-          final sharedParents = parentContexts[person.id]!
-              .intersection(parentContexts[other.id]!)
-              .where((s) => s.isNotEmpty)
-              .length;
-          final sharedPartners = partnerContexts[person.id]!
-              .intersection(partnerContexts[other.id]!)
-              .where((s) => s.isNotEmpty)
-              .length;
-          final candidate = scoreDuplicate(
-            person,
-            other,
-            sharedParents: sharedParents,
-            sharedPartners: sharedPartners,
-          );
-          if (candidate == null) continue;
-          final mergeSafe = finalDag.canMerge(person.id, other.id);
-          if (!mergeSafe) unsafe.add(UnsafeMergeCandidate(person.id, other.id));
-          await repository.markAsDuplicate(
-            treeId: treeId,
-            sourceId: person.id,
-            targetId: other.id,
-            reason:
-                'GEDCOM score ${candidate.score}: ${candidate.reason}; '
-                '$sharedParents shared parent names; $sharedPartners shared partner names; '
-                '${existingIds.contains(other.id) ? 'existing record' : 'imported record'}${mergeSafe ? '' : '; MERGE BLOCKED: ancestry path'}',
-          );
-          markerCount++;
+      for (final plan in markerPlans) {
+        if (!plan.mergeSafe) {
+          unsafe.add(UnsafeMergeCandidate(plan.personId, plan.otherId));
         }
+        await repository.markAsDuplicate(
+          treeId: treeId,
+          sourceId: plan.personId,
+          targetId: plan.otherId,
+          reason: plan.reason,
+        );
+        markerCount++;
       }
       final chronology =
           validateChronology(
@@ -642,6 +633,107 @@ class GedcomImporter {
     }
     return parts.join('\n');
   }
+}
+
+class _DuplicateMarkerPlan {
+  const _DuplicateMarkerPlan({
+    required this.personId,
+    required this.otherId,
+    required this.reason,
+    required this.mergeSafe,
+  });
+
+  /// The imported record of the pair.
+  final String personId;
+
+  /// The record it resembles.
+  final String otherId;
+
+  /// The review reason stored on the marker.
+  final String reason;
+
+  /// Whether an ancestry path connects the two, which blocks the merge.
+  final bool mergeSafe;
+}
+
+/// Runs [_planDuplicateMarkers] on a background isolate.
+///
+/// The isolate closure MUST be created here, in a top-level function: a
+/// closure created inside `importGedcom` would capture the enclosing context,
+/// which includes the importer and its live database handle — unsendable
+/// across isolates.
+Future<List<_DuplicateMarkerPlan>> _planDuplicateMarkersInBackground({
+  required List<GenealogyPerson> people,
+  required Set<String> importedIds,
+  required Set<String> existingIds,
+  required Map<String, Set<String>> parentNameContexts,
+  required Map<String, Set<String>> partnerNameContexts,
+  required AncestryDag ancestry,
+}) {
+  return runComputation(
+    () => _planDuplicateMarkers(
+      people: people,
+      importedIds: importedIds,
+      existingIds: existingIds,
+      parentNameContexts: parentNameContexts,
+      partnerNameContexts: partnerNameContexts,
+      ancestry: ancestry,
+    ),
+  );
+}
+
+/// Scores the imported records against everyone in the tree and builds the
+/// duplicate markers to write.
+///
+/// Pure — no database or Flutter state — so it can run off the UI isolate
+/// while the import transaction stays open. Only pairs touching an imported
+/// record are considered; the shared parent/partner name counts feed both the
+/// score and the recorded reason.
+List<_DuplicateMarkerPlan> _planDuplicateMarkers({
+  required List<GenealogyPerson> people,
+  required Set<String> importedIds,
+  required Set<String> existingIds,
+  required Map<String, Set<String>> parentNameContexts,
+  required Map<String, Set<String>> partnerNameContexts,
+  required AncestryDag ancestry,
+}) {
+  final plans = <_DuplicateMarkerPlan>[];
+  for (final candidate in findDuplicateCandidates(
+    people,
+    anchorIds: importedIds,
+    parentNameContexts: parentNameContexts,
+    partnerNameContexts: partnerNameContexts,
+  )) {
+    final primaryImported = importedIds.contains(candidate.primary.id);
+    final personId = primaryImported
+        ? candidate.primary.id
+        : candidate.duplicate.id;
+    final otherId = primaryImported
+        ? candidate.duplicate.id
+        : candidate.primary.id;
+    final sharedParents = sharedNameCount(
+      parentNameContexts[personId],
+      parentNameContexts[otherId],
+    );
+    final sharedPartners = sharedNameCount(
+      partnerNameContexts[personId],
+      partnerNameContexts[otherId],
+    );
+    final mergeSafe = ancestry.canMerge(personId, otherId);
+    plans.add(
+      _DuplicateMarkerPlan(
+        personId: personId,
+        otherId: otherId,
+        mergeSafe: mergeSafe,
+        reason:
+            'GEDCOM score ${candidate.score}: ${candidate.reason}; '
+            '$sharedParents shared parent names; $sharedPartners shared partner names; '
+            '${existingIds.contains(otherId) ? 'existing record' : 'imported record'}'
+            '${mergeSafe ? '' : '; MERGE BLOCKED: ancestry path'}',
+      ),
+    );
+  }
+  return plans;
 }
 
 extension on String {

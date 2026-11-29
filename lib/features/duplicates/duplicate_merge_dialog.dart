@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'duplicate_detection_providers.dart';
+import '../../data/models/duplicate_scoring.dart';
 import 'person_name_formatter.dart';
 import '../../core/extensions/genealogy_person_extensions.dart';
 

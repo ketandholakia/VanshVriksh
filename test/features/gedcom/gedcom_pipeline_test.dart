@@ -6,7 +6,7 @@ import 'package:vanshvriksh/data/models/person_projection.dart';
 import 'package:vanshvriksh/data/models/tree_visibility_scope.dart';
 import 'package:vanshvriksh/data/repositories/genealogy_repository.dart';
 import 'package:vanshvriksh/data/repositories/relationship_repository.dart';
-import 'package:vanshvriksh/features/duplicates/duplicate_detection_providers.dart';
+import 'package:vanshvriksh/data/models/duplicate_scoring.dart';
 import 'package:vanshvriksh/features/gedcom/gedcom_decoder.dart';
 import 'package:vanshvriksh/features/gedcom/gedcom_exporter.dart';
 import 'package:vanshvriksh/features/gedcom/gedcom_importer.dart';

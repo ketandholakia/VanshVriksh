@@ -8,8 +8,8 @@ import '../database/app_database.dart';
 import '../database/daos/genealogy_person_dao.dart';
 import '../models/person_save_data.dart';
 import '../models/relationship_edges.dart';
+import '../models/duplicate_scoring.dart';
 import '../repositories/relationship_repository.dart';
-import '../../features/duplicates/duplicate_detection_providers.dart';
 
 /// The schema default for `genealogy_persons.display_name_format`, used by the
 /// merge contract to decide when a recorded format beats the default.

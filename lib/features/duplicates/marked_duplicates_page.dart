@@ -9,7 +9,7 @@ import '../../data/providers/research_notes_repository_provider.dart';
 import 'duplicate_merge_dialog.dart';
 import 'duplicate_scoring_widgets.dart';
 import 'person_name_formatter.dart';
-import 'duplicate_detection_providers.dart';
+import '../../data/models/duplicate_scoring.dart';
 
 class _MarkedDuplicateViewModel {
   const _MarkedDuplicateViewModel({

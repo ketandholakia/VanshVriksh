@@ -8,6 +8,7 @@ import 'duplicate_merge_dialog.dart';
 import 'duplicate_scoring_widgets.dart';
 import 'person_name_formatter.dart';
 import 'duplicate_detection_providers.dart';
+import '../../data/models/duplicate_scoring.dart';
 import '../../core/constants/app_constants.dart';
 
 class DuplicateDetectionPage extends ConsumerStatefulWidget {
