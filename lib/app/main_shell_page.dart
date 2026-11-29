@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/settings/app_settings_provider.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class MainShellPage extends ConsumerWidget {
   const MainShellPage({super.key, required this.child});
@@ -100,31 +101,31 @@ class MainShellPage extends ConsumerWidget {
             ).colorScheme.primaryContainer.withValues(alpha: 0.58),
             onDestinationSelected: (index) =>
                 _onItemTapped(context, index, landingView),
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.dashboard_outlined),
-                selectedIcon: Icon(Icons.dashboard),
-                label: 'Home',
+                icon: const Icon(Icons.dashboard_outlined),
+                selectedIcon: const Icon(Icons.dashboard),
+                label: AppLocalizations.of(context).navHome,
               ),
               NavigationDestination(
-                icon: Icon(Icons.people_alt_outlined),
-                selectedIcon: Icon(Icons.people_alt),
-                label: 'People',
+                icon: const Icon(Icons.people_alt_outlined),
+                selectedIcon: const Icon(Icons.people_alt),
+                label: AppLocalizations.of(context).navPeople,
               ),
               NavigationDestination(
-                icon: Icon(Icons.account_tree_outlined),
-                selectedIcon: Icon(Icons.account_tree),
-                label: 'Tree',
+                icon: const Icon(Icons.account_tree_outlined),
+                selectedIcon: const Icon(Icons.account_tree),
+                label: AppLocalizations.of(context).navTree,
               ),
               NavigationDestination(
-                icon: Icon(Icons.backup_outlined),
-                selectedIcon: Icon(Icons.backup),
-                label: 'Backup',
+                icon: const Icon(Icons.backup_outlined),
+                selectedIcon: const Icon(Icons.backup),
+                label: AppLocalizations.of(context).navBackup,
               ),
               NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: 'Settings',
+                icon: const Icon(Icons.settings_outlined),
+                selectedIcon: const Icon(Icons.settings),
+                label: AppLocalizations.of(context).navSettings,
               ),
             ],
           ),

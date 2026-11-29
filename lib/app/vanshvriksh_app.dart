@@ -7,6 +7,7 @@ import '../features/settings/app_settings_provider.dart';
 import 'app_router.dart';
 import 'brand_background.dart';
 import 'app_theme.dart';
+import '../l10n/generated/app_localizations.dart';
 
 class VanshVrikshApp extends ConsumerStatefulWidget {
   const VanshVrikshApp({super.key});
@@ -149,6 +150,8 @@ class _VanshVrikshAppState extends ConsumerState<VanshVrikshApp> {
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       title: 'VanshVriksh',
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
