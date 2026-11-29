@@ -61,3 +61,7 @@ app.*.map.json
 /evolution-drafts/
 /.openclaw-attachments/
 
+
+# Flutter tool state (created by local flutter runs)
+.flutter
+.flutter_tool_state
