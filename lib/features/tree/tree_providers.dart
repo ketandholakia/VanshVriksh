@@ -28,9 +28,7 @@ class SelectedRootPersonIdNotifier extends Notifier<String?> {
         rememberLastRootPersonDefault;
     if (!rememberEnabled) return;
 
-    unawaited(
-      ref.read(lastRootPersonIdProvider.notifier).setPersonId(personId),
-    );
+    unawaited(ref.read(lastRootPersonIdProvider.notifier).set(personId));
   }
 }
 

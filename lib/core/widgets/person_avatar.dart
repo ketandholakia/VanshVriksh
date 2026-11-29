@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-import '../../features/settings/app_settings_provider.dart';
+import '../settings/settings_enums.dart';
 
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({

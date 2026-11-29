@@ -157,7 +157,7 @@ class SettingsPage extends ConsumerWidget {
                             : (value) {
                                 ref
                                     .read(backupAutoEnabledProvider.notifier)
-                                    .setEnabled(value);
+                                    .set(value);
                               },
                       ),
                       const SizedBox(height: 8),
@@ -187,7 +187,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(backupFrequencyProvider.notifier)
-                                    .setFrequency(value);
+                                    .set(value);
                               },
                       ),
                       const SizedBox(height: 8),
@@ -203,7 +203,7 @@ class SettingsPage extends ConsumerWidget {
                             : (value) {
                                 ref
                                     .read(backupWifiOnlyProvider.notifier)
-                                    .setEnabled(value);
+                                    .set(value);
                               },
                       ),
                       const SizedBox(height: 8),
@@ -219,7 +219,7 @@ class SettingsPage extends ConsumerWidget {
                             : (value) {
                                 ref
                                     .read(backupEncryptProvider.notifier)
-                                    .setEnabled(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -342,7 +342,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(appThemeModeProvider.notifier)
-                                    .setMode(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -398,7 +398,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(appLandingViewProvider.notifier)
-                                    .setLandingView(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -419,7 +419,7 @@ class SettingsPage extends ConsumerWidget {
                       : (value) {
                           ref
                               .read(rememberLastRootPersonProvider.notifier)
-                              .setEnabled(value);
+                              .set(value);
                         },
                 ),
               ),
@@ -481,7 +481,7 @@ class SettingsPage extends ConsumerWidget {
                                         .read(
                                           defaultRootPersonIdProvider.notifier,
                                         )
-                                        .setPersonId(value);
+                                        .set(value);
                                   },
                           );
                         },
@@ -503,9 +503,7 @@ class SettingsPage extends ConsumerWidget {
                   onChanged: ref.watch(zoomOnLoadProvider).isLoading
                       ? null
                       : (value) {
-                          ref
-                              .read(zoomOnLoadProvider.notifier)
-                              .setEnabled(value);
+                          ref.read(zoomOnLoadProvider.notifier).set(value);
                         },
                 ),
               ),
@@ -564,7 +562,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(treeCardSpacingProvider.notifier)
-                                    .setSpacing(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -572,24 +570,6 @@ class SettingsPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.restart_alt),
-                  title: const Text('Reset Tree State'),
-                  subtitle: const Text(
-                    'Clear saved branch expansion state for the genealogy tree.',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () async {
-                    await resetGenealogyTreeState(ref);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Tree state reset.')),
-                      );
-                    }
-                  },
-                ),
-              ),
               const SizedBox(height: 8),
               Card(
                 child: Padding(
@@ -647,7 +627,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(treeConnectorPaletteProvider.notifier)
-                                    .setPalette(value);
+                                    .set(value);
                               },
                       ),
                       const SizedBox(height: 12),
@@ -687,7 +667,7 @@ class SettingsPage extends ConsumerWidget {
                                             treeSpouseConnectorPaletteProvider
                                                 .notifier,
                                           )
-                                          .setPalette(value);
+                                          .set(value);
                                     },
                             ),
                           ),
@@ -726,7 +706,7 @@ class SettingsPage extends ConsumerWidget {
                                             treeChildConnectorPaletteProvider
                                                 .notifier,
                                           )
-                                          .setPalette(value);
+                                          .set(value);
                                     },
                             ),
                           ),
@@ -789,7 +769,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(treeLineThicknessProvider.notifier)
-                                    .setThickness(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -850,7 +830,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(personPhotoFitModeProvider.notifier)
-                                    .setMode(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -910,7 +890,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(treeCardDensityProvider.notifier)
-                                    .setDensity(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -931,7 +911,7 @@ class SettingsPage extends ConsumerWidget {
                       : (value) {
                           ref
                               .read(hideYearsForLivingProvider.notifier)
-                              .setEnabled(value);
+                              .set(value);
                         },
                 ),
               ),
@@ -988,7 +968,7 @@ class SettingsPage extends ConsumerWidget {
                                 if (value == null) return;
                                 ref
                                     .read(dateDisplayFormatProvider.notifier)
-                                    .setFormat(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -1046,7 +1026,7 @@ class SettingsPage extends ConsumerWidget {
                                     .read(
                                       relationshipLabelStyleProvider.notifier,
                                     )
-                                    .setStyle(value);
+                                    .set(value);
                               },
                       ),
                     ],
@@ -1109,7 +1089,7 @@ class SettingsPage extends ConsumerWidget {
                                       fanChartAncestorGenerationsProvider
                                           .notifier,
                                     )
-                                    .setDepth(value);
+                                    .set(value);
                               },
                       ),
                       const SizedBox(height: 8),

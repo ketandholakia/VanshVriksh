@@ -287,7 +287,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                         ? null
                         : (value) => ref
                               .read(backupAutoEnabledProvider.notifier)
-                              .setEnabled(value),
+                              .set(value),
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<BackupFrequency>(
@@ -316,7 +316,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                             if (value == null) return;
                             ref
                                 .read(backupFrequencyProvider.notifier)
-                                .setFrequency(value);
+                                .set(value);
                           },
                   ),
                   const SizedBox(height: 8),
@@ -332,7 +332,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                         ? null
                         : (value) => ref
                               .read(backupWifiOnlyProvider.notifier)
-                              .setEnabled(value),
+                              .set(value),
                   ),
                   const SizedBox(height: 8),
                   SwitchListTile(
@@ -347,7 +347,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                         ? null
                         : (value) => ref
                               .read(backupEncryptProvider.notifier)
-                              .setEnabled(value),
+                              .set(value),
                   ),
                 ],
               ),
