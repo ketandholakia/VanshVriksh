@@ -245,23 +245,49 @@ void main() {
       );
     });
 
+    test('restore rebuilds exactly what the delete changed', () async {
+      final family = await coupleWithChild();
+      await people.deletePerson(family.dad);
+
+      await people.restorePerson(family.dad);
+
+      expect((await people.getPersonById(family.dad))!.isDeleted, isFalse);
+      expect((await people.getPeopleByTree(treeId)), hasLength(3));
+      // The delete journal records the emptied partner slot and the child
+      // link, so the restore rebuilds both instead of leaving the person
+      // back in the tree with their relationships severed.
+      final partnerships = await relationships.getPartnerships(treeId);
+      expect(
+        partnerships.single.partnerIds,
+        unorderedEquals([family.dad, family.mom]),
+      );
+      expect(
+        (await relationships.getParents(family.kid)).map((p) => p.id),
+        unorderedEquals([family.dad, family.mom]),
+      );
+    });
+
     test(
-      'restore brings the person back and the tree stays coherent',
+      'restore un-retires a family and its child links retired with the delete',
       () async {
         final family = await coupleWithChild();
+        // Removing both partners retires the family and its child links.
         await people.deletePerson(family.dad);
+        await people.deletePerson(family.mom);
+        expect((await relationships.getParents(family.kid)), isEmpty);
 
         await people.restorePerson(family.dad);
 
         expect((await people.getPersonById(family.dad))!.isDeleted, isFalse);
-        expect((await people.getPeopleByTree(treeId)), hasLength(3));
-        // The partner slot was cleared by the delete and is not rebuilt, so the
-        // person is back in the tree without inventing a relationship.
-        final partnerships = await relationships.getPartnerships(treeId);
-        expect(partnerships.single.partnerIds, [family.mom]);
+        // The journal replays the family retirement and the link retirement,
+        // so the child's parentage through the restored parent is intact.
         expect((await relationships.getParents(family.kid)).map((p) => p.id), [
-          family.mom,
+          family.dad,
         ]);
+        final partnerships = await relationships.getPartnerships(treeId);
+        expect(partnerships.single.partnerIds, contains(family.dad));
+        // The other partner was deleted separately and stays deleted.
+        expect((await people.getPersonById(family.mom))!.isDeleted, isTrue);
       },
     );
 

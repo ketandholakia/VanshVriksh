@@ -143,7 +143,7 @@ class GenealogyPersonDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<void> createPersonBond(PersonBondsCompanion bond) {
-    return into(personBonds).insert(bond);
+    return into(attachedDatabase.personBonds).insert(bond);
   }
 
   /// Applies [changes] to the family with [id]. Keyed partial update.
