@@ -58,6 +58,9 @@ class _VanshVrikshAppState extends ConsumerState<VanshVrikshApp> {
     if (_errorMessage != null) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: themeMode,
         home: BrandBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
@@ -125,6 +128,9 @@ class _VanshVrikshAppState extends ConsumerState<VanshVrikshApp> {
     if (!_isReady) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: themeMode,
         home: BrandBackground(
           child: Scaffold(
             backgroundColor: Colors.transparent,
@@ -181,12 +187,7 @@ class _StartupSplash extends StatelessWidget {
               height: 228,
               child: Padding(
                 padding: EdgeInsets.all(18),
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: Image(
-                    image: AssetImage('assets/vanshvriksh_logo_light.png'),
-                  ),
-                ),
+                child: FittedBox(fit: BoxFit.cover, child: _SplashLogo()),
               ),
             ),
             const SizedBox(height: 16),
@@ -225,5 +226,19 @@ class _StartupSplash extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Resolves the splash logo from the ambient brightness; kept separate so
+/// the const column above does not depend on the inherited theme.
+class _SplashLogo extends StatelessWidget {
+  const _SplashLogo();
+
+  @override
+  Widget build(BuildContext context) {
+    final asset = Theme.of(context).brightness == Brightness.dark
+        ? 'assets/vanshvriksh_logo_dark.png'
+        : 'assets/vanshvriksh_logo_light.png';
+    return Image(image: AssetImage(asset));
   }
 }
