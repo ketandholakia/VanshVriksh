@@ -9,13 +9,13 @@ https://gitlab.com/fdroid/fdroiddata. Commit message convention: `New app: io.gi
 
 **What it is:** An offline, local-first family tree & genealogy app for Android.
 Add people and relationships, record events, attach photos, view an interactive
-tree and fan chart, import GEDCOM, detect duplicates, and create encrypted
-backups — all stored on the device.
+tree, fan chart and genogram, import GEDCOM, detect duplicates, run integrity
+checks, and create encrypted backups — all stored on the device.
 
 - **Source code:** https://github.com/ketandholakia/VanshVriksh
 - **License:** GPL-3.0-or-later (LICENSE in repo)
-- **Built with:** Flutter 3.44.0 (stable)
-- **Tags:** v1.0.0
+- **Built with:** Flutter 3.44.0 (stable), NDK r28c, OpenJDK 17
+- **Tags:** v1.0.0, v1.1.0
 
 ### Checklist
 
@@ -30,6 +30,10 @@ backups — all stored on the device.
 
 - Flutter recipe follows `templates/build-flutter.yml`.
 - Flutter SDK pinned via `srclibs: flutter@3.44.0` (matches the project's CI).
+- NDK pinned on the build entry (`ndk: r28c`), matching `ndkVersion` in
+  `android/app/build.gradle.kts`.
+- The Gradle daemon is pinned to JDK 17 (`android/gradle/gradle-daemon-jvm.properties`);
+  the build server's OpenJDK 17 satisfies it without a download.
 - `PUB_CACHE` kept inside the checkout and listed in `scandelete`.
 - Only universal release APK for now; split-per-ABI can be added later.
 

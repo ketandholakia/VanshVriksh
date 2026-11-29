@@ -8,7 +8,10 @@ plugins {
 android {
     namespace = "io.github.ketandholakia.vanshvriksh"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Pinned instead of flutter.ndkVersion (which floats across Flutter
+    // releases and plugin requests) so local, CI and F-Droid builds all use
+    // the same toolchain. r28c = 28.2.13676358.
+    ndkVersion = "28.2.13676358"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -3,6 +3,17 @@
 Status: **Phase 1 complete — ready for the fdroiddata merge request** (2026-09-29). Remaining: open the fdroiddata MR (needs a GitLab account) and add screenshots. This folder holds everything needed to
 submit VanshVriksh to the main F-Droid repository and to keep releases flowing afterwards.
 
+**Release 1.1.0+2 prep (2026-11-29):** version bumped in `pubspec.yaml`, fastlane
+changelog added (`changelogs/2.txt`), the recipe below carries the 1.1.0 build
+entry, and `flutter build apk --release` verified locally. Two build fixes came
+out of that verification and are committed to the repo: the NDK is pinned to
+r28c (`android/app/build.gradle.kts`) and the Gradle daemon is pinned to JDK 17
+(`android/gradle/gradle-daemon-jvm.properties` + foojay resolver in
+`settings.gradle.kts`) because the Kotlin script compiler fails to parse newer
+JDK version strings. To cut the release: merge the release PR, tag `v1.1.0`,
+push tags, then follow Phase 2/3 below (strip comments from the recipe when
+copying it into fdroiddata).
+
 ---
 
 ## 1. How F-Droid publication works

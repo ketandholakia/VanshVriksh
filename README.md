@@ -8,14 +8,19 @@ All family data stays on your device: no accounts, no ads, no analytics, no trac
 ## Features
 
 - Interactive family tree with a generation-based layout, plus a fan chart view
+- Genogram view with relationship dynamics (close, distant, conflict, estranged)
+  and medical notes
 - Person profiles with facts, events, relationships, photos and media
 - Multiple family trees
-- GEDCOM 5.5.1 import
+- GEDCOM 5.5.1 import and export, with encoding detection, atomic batches,
+  duplicate review markers and chronology warnings
 - Upcoming-birthdays dashboard
 - Duplicate detection and merging, plus data integrity checks
 - Research notes
+- Privacy scopes for living people, applied to charts and GEDCOM export
 - Encrypted local backups (ZIP with optional AES encryption) that you can export, share and
   restore through any app — cloud storage, email, external storage
+- Deleting and restoring a person keeps their relationships intact
 
 ## Building
 
