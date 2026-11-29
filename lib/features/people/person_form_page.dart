@@ -29,6 +29,7 @@ import '../../data/providers/genealogy_repository_provider.dart';
 import '../../data/providers/person_save_service_provider.dart';
 import '../../data/providers/relationship_repository_provider.dart';
 import 'people_providers.dart';
+import 'person_name_composer.dart';
 import '../settings/app_settings_provider.dart';
 
 class PersonFormPage extends ConsumerStatefulWidget {
@@ -79,7 +80,7 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
   bool _hasLoadedPerson = false;
   bool _hasAppliedRelationshipPrefill = false;
   bool _isUpdatingFullNameProgrammatically = false;
-  bool _fullNameManuallyEdited = false;
+  final PersonNameComposer _nameComposer = PersonNameComposer();
   bool _isResolvingCurrentPlace = false;
   bool _isSearchingBirthPlaces = false;
   int _birthPlaceSearchToken = 0;
@@ -161,7 +162,14 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
     _profilePhotoPath = person.profilePhotoPath;
     _isPrivate = person.private;
     _hasLoadedPerson = true;
-    _fullNameManuallyEdited = !_matchesComposedFullName(person.fullName);
+    _nameComposer.setManuallyEdited(
+      !PersonNameComposer.matchesComposed(
+        person.fullName,
+        firstName: person.firstName,
+        middleName: person.middleName,
+        birthSurname: person.birthSurname ?? person.lastName,
+      ),
+    );
   }
 
   Future<void> _searchBirthPlaces(String query) async {
@@ -352,15 +360,19 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
     final relationKind = widget.relationKind;
     if (relationKind == null) return;
 
-    final suggestedFirstName = _suggestFirstName(linkedPerson);
-    final suggestedLastName = _suggestLastName(linkedPerson);
+    final suggestedFirstName = PersonNameComposer.suggestFirstName(
+      linkedPerson,
+    );
+    final suggestedLastName = PersonNameComposer.suggestLastName(linkedPerson);
     String? fatherFirstName = suggestedFirstName;
     String? fatherSurname = suggestedLastName;
 
     if (relationKind == 'child') {
       fatherFirstName =
-          _suggestFirstName(linkedPerson) ?? linkedPerson.fullName;
-      fatherSurname = _suggestLastName(linkedPerson) ?? fatherSurname;
+          PersonNameComposer.suggestFirstName(linkedPerson) ??
+          linkedPerson.fullName;
+      fatherSurname =
+          PersonNameComposer.suggestLastName(linkedPerson) ?? fatherSurname;
 
       if (linkedPerson.gender == 'female') {
         final relationshipRepository = ref.read(relationshipRepositoryProvider);
@@ -372,8 +384,10 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
             .toList();
         if (maleSpouses.isNotEmpty) {
           final father = maleSpouses.first;
-          fatherFirstName = _suggestFirstName(father) ?? father.fullName;
-          fatherSurname = _suggestLastName(father) ?? fatherSurname;
+          fatherFirstName =
+              PersonNameComposer.suggestFirstName(father) ?? father.fullName;
+          fatherSurname =
+              PersonNameComposer.suggestLastName(father) ?? fatherSurname;
         }
       }
     } else if (relationKind == 'sibling') {
@@ -387,8 +401,10 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
             .toList();
         if (fatherCandidates.isNotEmpty) {
           final father = fatherCandidates.first;
-          fatherFirstName = _suggestFirstName(father) ?? father.fullName;
-          fatherSurname = _suggestLastName(father) ?? fatherSurname;
+          fatherFirstName =
+              PersonNameComposer.suggestFirstName(father) ?? father.fullName;
+          fatherSurname =
+              PersonNameComposer.suggestLastName(father) ?? fatherSurname;
         }
       }
     }
@@ -441,112 +457,42 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
 
   void _syncFullNameFromParts({bool force = false}) {
     if (_isUpdatingFullNameProgrammatically) return;
-    if (_fullNameManuallyEdited && !force) return;
-
-    final composed = _composeFullName();
-    if (composed == null) return;
-
-    final current = _fullNameController.text.trim();
-    if (!force && current == composed) return;
-
-    _isUpdatingFullNameProgrammatically = true;
-    _fullNameController.text = composed;
-    _isUpdatingFullNameProgrammatically = false;
-    if (_fullNameManuallyEdited) {
-      if (mounted) {
-        setState(() {
-          _fullNameManuallyEdited = false;
-        });
-      } else {
-        _fullNameManuallyEdited = false;
-      }
+    final wasOverridden = _nameComposer.manuallyEdited;
+    final next = _nameComposer.onPartsChanged(
+      currentFullName: _fullNameController.text,
+      firstName: _firstNameController.text,
+      middleName: _middleNameController.text,
+      birthSurname: _birthSurnameController.text,
+      force: force,
+    );
+    if (next != null) {
+      _isUpdatingFullNameProgrammatically = true;
+      _fullNameController.text = next;
+      _isUpdatingFullNameProgrammatically = false;
+    }
+    if (_nameComposer.manuallyEdited != wasOverridden && mounted) {
+      setState(() {});
     }
   }
 
   void _handleFullNameChange() {
     if (_isUpdatingFullNameProgrammatically) return;
-
-    final composed = _composeFullName();
-    final current = _fullNameController.text.trim();
-
-    if (current.isEmpty || composed == current) {
-      if (_fullNameManuallyEdited) {
-        if (mounted) {
-          setState(() {
-            _fullNameManuallyEdited = false;
-          });
-        } else {
-          _fullNameManuallyEdited = false;
-        }
-      }
-      return;
+    final wasOverridden = _nameComposer.manuallyEdited;
+    _nameComposer.onFullNameEdited(
+      currentFullName: _fullNameController.text,
+      firstName: _firstNameController.text,
+      middleName: _middleNameController.text,
+      birthSurname: _birthSurnameController.text,
+    );
+    if (_nameComposer.manuallyEdited != wasOverridden && mounted) {
+      setState(() {});
     }
-
-    if (!_fullNameManuallyEdited) {
-      if (mounted) {
-        setState(() {
-          _fullNameManuallyEdited = true;
-        });
-      } else {
-        _fullNameManuallyEdited = true;
-      }
-    }
-  }
-
-  String? _composeFullName() {
-    final parts = <String>[
-      _firstNameController.text.trim(),
-      _middleNameController.text.trim(),
-      _birthSurnameController.text.trim(),
-    ].where((part) => part.isNotEmpty).toList();
-
-    if (parts.isEmpty) return null;
-    return parts.join(' ');
-  }
-
-  bool _matchesComposedFullName(String fullName) {
-    final composed = _composeFullName();
-    if (composed == null) return fullName.trim().isEmpty;
-    return composed == fullName.trim();
   }
 
   void _resetFullNameOverride() {
-    if (!_fullNameManuallyEdited) return;
-
-    if (mounted) {
-      setState(() {
-        _fullNameManuallyEdited = false;
-      });
-    } else {
-      _fullNameManuallyEdited = false;
-    }
+    if (!_nameComposer.resetOverride()) return;
+    if (mounted) setState(() {});
     _syncFullNameFromParts(force: true);
-  }
-
-  String? _suggestFirstName(GenealogyPerson person) {
-    final firstName = person.firstName.trim();
-    if (firstName.isNotEmpty) return firstName;
-
-    final parts = _splitName(person.fullName);
-    if (parts.isEmpty) return null;
-    return parts.first;
-  }
-
-  String? _suggestLastName(GenealogyPerson person) {
-    final lastName = person.lastName?.trim();
-    if (lastName != null && lastName.isNotEmpty) return lastName;
-
-    final parts = _splitName(person.fullName);
-    if (parts.isEmpty) return null;
-    return parts.length == 1 ? parts.first : parts.last;
-  }
-
-  List<String> _splitName(String fullName) {
-    return fullName
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((part) => part.isNotEmpty)
-        .toList();
   }
 
   Future<void> _pickProfilePhoto() async {
@@ -1096,10 +1042,10 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
                 decoration: InputDecoration(
                   labelText: 'Full Name *',
                   prefixIcon: const Icon(Icons.person_outline),
-                  helperText: _fullNameManuallyEdited
+                  helperText: _nameComposer.manuallyEdited
                       ? 'Manual override active'
                       : 'Auto-composed from first, middle, and last name',
-                  suffixIcon: _fullNameManuallyEdited
+                  suffixIcon: _nameComposer.manuallyEdited
                       ? IconButton(
                           tooltip: 'Reset to auto-composed name',
                           onPressed: _resetFullNameOverride,
