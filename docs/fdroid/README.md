@@ -1,18 +1,32 @@
 # Publishing VanshVriksh on F-Droid
 
-Status: **Phase 1 complete — ready for the fdroiddata merge request** (2026-09-29). Remaining: open the fdroiddata MR (needs a GitLab account) and add screenshots. This folder holds everything needed to
+Status: **Phase 1 complete — ready for the fdroiddata merge request** once `v1.1.0` is
+tagged (2026-11-29). Remaining: tag and push `v1.1.0`, add screenshots, then open the
+fdroiddata MR (needs a GitLab account). This folder holds everything needed to
 submit VanshVriksh to the main F-Droid repository and to keep releases flowing afterwards.
 
 **Release 1.1.0+2 prep (2026-11-29):** version bumped in `pubspec.yaml`, fastlane
 changelog added (`changelogs/2.txt`), the recipe below carries the 1.1.0 build
-entry, and `flutter build apk --release` verified locally. Two build fixes came
-out of that verification and are committed to the repo: the NDK is pinned to
-r28c (`android/app/build.gradle.kts`) and the Gradle daemon is pinned to JDK 17
-(`android/gradle/gradle-daemon-jvm.properties` + foojay resolver in
-`settings.gradle.kts`) because the Kotlin script compiler fails to parse newer
-JDK version strings. To cut the release: merge the release PR, tag `v1.1.0`,
-push tags, then follow Phase 2/3 below (strip comments from the recipe when
-copying it into fdroiddata).
+entry, and `flutter build apk --release` verified locally. Three fixes from that
+verification are committed to the repo:
+
+- the NDK is pinned to r28c in `android/app/build.gradle.kts`, mirrored as
+  `ndk: r28c` in the recipe (the build server only installs the NDK a recipe
+  asks for, so the recipe must carry it);
+- `geolocator` was removed: its Android implementation embeds the proprietary
+  `com.google.android.gms:play-services-location` library, which F-Droid
+  rejects outright. The "use current place" button now goes through a small
+  platform channel over the free `android.location.LocationManager`
+  (`lib/services/current_location_service.dart` + `MainActivity.kt`); the
+  release APK's dex greps clean of `com.google.android.gms`;
+- deliberately **no** foojay toolchain resolver / `gradle-daemon-jvm.properties`
+  pin: that setup downloads a JDK at configuration time and would fail in
+  F-Droid's offline build step. The build server's OpenJDK 17 satisfies the
+  Java 17 toolchain requirement.
+
+To cut the release: merge the release PR, tag `v1.1.0`, push tags, then follow
+Phase 2/3 below (strip comments from the recipe when copying it into
+fdroiddata).
 
 ---
 
@@ -38,7 +52,7 @@ copying it into fdroiddata).
 | Public source repo | ✅ | https://github.com/ketandholakia/VanshVriksh |
 | Buildable from source (Flutter) | ✅ | F-Droid ships an official Flutter recipe template; the Flutter SDK is pulled via `srclibs: flutter@<version>` |
 | Free-software license | ✅ | `LICENSE` added (GPL-3.0-or-later) |
-| No proprietary components | ✅ | Google Drive backup removed (`google_sign_in`/`googleapis` dropped) — build uses free software only |
+| No proprietary components | ✅ | Google Drive backup removed (`google_sign_in`/`googleapis` dropped); `geolocator` (Play Services location) replaced with a `LocationManager` platform channel (2026-11-29) — release dex greps clean of `com.google.android.gms` |
 | Real application ID | ✅ | `io.github.ketandholakia.vanshvriksh` |
 | Release tags | ✅ | `v1.0.0` tagged at the release commit |
 | App display name | ✅ | Manifest label set to `VanshVriksh` |
@@ -142,6 +156,7 @@ Draft: [`metadata/io.github.ketandholakia.vanshvriksh.yml`](metadata/io.github.k
 | `Builds[].commit` | Tag (`v1.0.0`) or full commit SHA. The tag must exist on GitHub before the MR |
 | `Builds[].output` | `build/app/outputs/flutter-apk/app-release.apk` — Flutter's release APK path |
 | `srclibs: [flutter@3.44.0]` | Pins the Flutter SDK to the version this project's CI uses. `$$flutter$$` = that checkout |
+| `ndk: r28c` | Installs the NDK the Gradle build pins (`ndkVersion = 28.2.13676358`); without it the build server has no matching NDK |
 | `rm:` | Deletes non-Android platform folders (`ios`, `linux`, `macos`, `web`, `windows`) before building |
 | `prebuild:` | `PUB_CACHE` inside the checkout (so the scanner can review all Dart dependencies), `flutter config --no-analytics`, `pub get --enforce-lockfile` (`pubspec.lock` is committed) |
 | `scandelete: [.pub-cache]` | Build-time only; must not end up in the published app |
@@ -170,7 +185,7 @@ Notes:
         - update-java-alternatives -a
   ```
 
-- **Missing/incorrect NDK** → set `ndk: r2Xx` on the build entry (wger uses `ndk: r28c`).
+- **Missing/incorrect NDK** → already handled: the recipe carries `ndk: r28c`, matching the pinned `ndkVersion` in `android/app/build.gradle.kts`. Keep the two in sync on Flutter upgrades.
 - **`flutter@3.44.0` not found** → make sure the tag exists on `github.com/flutter/flutter`;
   otherwise pin to the nearest existing version.
 - **"Google artifacts found" / GMS errors** → something still depends on Play Services; check
@@ -201,10 +216,11 @@ demo data) and drop them into `images/phoneScreenshots/`. Everything else is dra
 
 - [ ] `LICENSE` committed
 - [ ] `google_sign_in` / `googleapis` removed, Drive code removed, CI green
+- [ ] `geolocator` removed (Play Services); release dex greps clean of `com.google.android.gms`
 - [ ] Application ID renamed everywhere; `flutter build apk --release` works
 - [ ] Repo hygiene done (no assistant workspace files tracked); README updated
 - [ ] `fastlane/` texts + screenshots committed
-- [ ] Tag `v1.0.0` pushed
+- [ ] Tag `v1.1.0` pushed (the recipe's `commit:` must exist before the MR)
 - [ ] fdroiddata fork: `metadata/<applicationId>.yml` (comments stripped, TODOs filled)
 - [ ] MR opened with the description from `docs/fdroid/mr-description.md`
 

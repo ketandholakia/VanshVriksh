@@ -32,8 +32,13 @@ checks, and create encrypted backups — all stored on the device.
 - Flutter SDK pinned via `srclibs: flutter@3.44.0` (matches the project's CI).
 - NDK pinned on the build entry (`ndk: r28c`), matching `ndkVersion` in
   `android/app/build.gradle.kts`.
-- The Gradle daemon is pinned to JDK 17 (`android/gradle/gradle-daemon-jvm.properties`);
-  the build server's OpenJDK 17 satisfies it without a download.
+- Location is a small platform channel over the platform `LocationManager`
+  (`MainActivity.kt` + `lib/services/current_location_service.dart`) — no
+  `geolocator`, no Google Play Services; the release APK's dex greps clean of
+  `com.google.android.gms`.
+- No foojay toolchain resolver / `gradle-daemon-jvm.properties` pin: that setup
+  downloads a JDK at configuration time, which fails in F-Droid's offline build
+  step. The build server's OpenJDK 17 satisfies the Java 17 toolchain.
 - `PUB_CACHE` kept inside the checkout and listed in `scandelete`.
 - Only universal release APK for now; split-per-ABI can be added later.
 
