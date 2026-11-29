@@ -48,7 +48,6 @@ dependencies:
   flutter_svg: ^2.2.4
   shared_preferences: ^2.5.3
   crypto: ^3.0.5
-  geolocator: ^13.0.2
   geocoding: ^3.0.0
   http: ^1.2.2
   pointycastle: ^3.9.1

@@ -12,7 +12,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:http/http.dart' as http;
 import 'package:geocoding/geocoding.dart';
-import 'package:geolocator/geolocator.dart';
 
 import '../../data/models/person_lifespan_policy.dart';
 
@@ -29,6 +28,7 @@ import '../../data/providers/image_storage_provider.dart';
 import '../../data/providers/genealogy_repository_provider.dart';
 import '../../data/providers/person_save_service_provider.dart';
 import '../../data/providers/relationship_repository_provider.dart';
+import '../../services/current_location_service.dart';
 import 'people_providers.dart';
 import 'person_name_composer.dart';
 import '../settings/app_settings_provider.dart';
@@ -293,29 +293,7 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
     });
 
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) {
-        throw Exception('Location services are disabled.');
-      }
-
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-
-      if (permission == LocationPermission.denied) {
-        throw Exception('Location permission denied.');
-      }
-
-      if (permission == LocationPermission.deniedForever) {
-        throw Exception('Location permission permanently denied.');
-      }
-
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-        ),
-      );
+      final position = await const CurrentLocationService().resolve();
       final placemarks = await placemarkFromCoordinates(
         position.latitude,
         position.longitude,
@@ -327,6 +305,11 @@ class _PersonFormPageState extends ConsumerState<PersonFormPage> {
       setState(() {
         _currentPlaceController.text = place;
       });
+    } on CurrentLocationException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.userMessage)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
