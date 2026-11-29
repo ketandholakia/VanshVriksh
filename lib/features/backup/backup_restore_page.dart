@@ -115,7 +115,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
           content: const Text(
             'This will replace current VanshVriksh data with the selected backup. '
             'Please create a backup of current data before restoring. '
-            'After restore, close and reopen the app.',
+            'The app will reload the restored data automatically.',
           ),
           actions: [
             TextButton(
@@ -160,6 +160,38 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
       final backupService = ref.read(backupServiceProvider);
       await backupService.restoreBackup(file, password: password);
 
+      // The restore swapped the database file under the old connection.
+      // Reopen everything in-process so the app immediately serves the
+      // restored data instead of asking the user to restart.
+      if (!mounted) return;
+      final container = ProviderScope.containerOf(context, listen: false);
+      try {
+        await reopenDatabaseAfterRestore(container);
+      } catch (e) {
+        // The files are already replaced; only the in-process reload failed.
+        // The pre-restore snapshot is in the backup history.
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          builder: (context) {
+            return AlertDialog(
+              title: const Text('Restore Completed'),
+              content: Text(
+                'The backup was restored, but the app could not reload it '
+                'automatically: $e\n\nPlease close and reopen the app.',
+              ),
+              actions: [
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+        return;
+      }
+
       if (!mounted) return;
 
       await showDialog<void>(
@@ -168,7 +200,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
           return AlertDialog(
             title: const Text('Restore Completed'),
             content: const Text(
-              'Backup restored successfully. Please close and reopen the app to reload the database.',
+              'Backup restored successfully. Your data has been reloaded.',
             ),
             actions: [
               FilledButton(

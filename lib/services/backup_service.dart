@@ -5,10 +5,11 @@ import 'package:archive/archive_io.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:sqlite3/sqlite3.dart' as sql;
 
 import '../data/database/app_database.dart';
 import 'backup_container.dart';
+import 'backup_database_verification.dart'
+    if (dart.library.html) 'backup_database_verification_stub.dart';
 
 /// Creates and restores VanshVriksh backups.
 ///
@@ -18,9 +19,10 @@ import 'backup_container.dart';
 class BackupService {
   BackupService({AppDatabase? database}) : _database = database;
 
-  /// The live connection, used only to checkpoint the WAL so the database
-  /// file on disk is complete before it is copied or replaced. Optional:
-  /// without it the service still works, just without the checkpoint.
+  /// The live connection. It is checkpointed before the database file is
+  /// copied (backup) and closed before the file is replaced (restore).
+  /// Optional: without it the service still works, just without the
+  /// checkpoint and the orderly close.
   final AppDatabase? _database;
 
   static const String databaseFileName = 'vanshvriksh.db';
@@ -109,7 +111,12 @@ class BackupService {
         }
       }
 
-      _verifyStagedDatabase(p.join(stagingDir.path, databaseFileName));
+      verifyBackupDatabase(p.join(stagingDir.path, databaseFileName));
+
+      // Fold the write-ahead log into the database file BEFORE the snapshot,
+      // so the safety net below captures every committed transaction and not
+      // just the state of the last checkpoint.
+      await _checkpointLiveDatabase();
 
       // Snapshot the current state first, so restoring a wrong or broken
       // file is recoverable.
@@ -123,7 +130,13 @@ class BackupService {
         encrypted: false,
       );
 
-      await _checkpointLiveDatabase();
+      // Close the live connection BEFORE the files are replaced: nothing
+      // holds the database open while it is overwritten, so the copy cannot
+      // race a concurrent write, and the stale journal companions below can
+      // be removed deterministically. Closing again later is harmless — the
+      // caller reopens the database in-process afterwards (see
+      // `reopenDatabaseAfterRestore` in the provider layer).
+      await _database?.close();
 
       // Copy the verified staged files into place.
       await for (final entity in stagingDir.list(recursive: true)) {
@@ -153,8 +166,10 @@ class BackupService {
           try {
             await companionFile.delete();
           } catch (_) {
-            // The connection may hold it open; the checkpoint above has
-            // already folded its contents into the database file.
+            // Without an injected connection nothing closed it here, so
+            // another handle may still hold the companion open; the
+            // checkpoint above has already folded its contents into the
+            // database file.
           }
         }
       }
@@ -187,26 +202,6 @@ class BackupService {
       throw FormatException('Unsafe backup entry (path traversal): $entryName');
     }
     return p.joinAll([rootDir, ...segments]);
-  }
-
-  /// Opens the staged database read-only and runs SQLite's integrity check,
-  /// so a corrupt restore fails before overwriting the live data.
-  void _verifyStagedDatabase(String path) {
-    final db = sql.sqlite3.open(path, mode: sql.OpenMode.readOnly);
-    try {
-      final rows = db.select('PRAGMA integrity_check');
-      final status = rows.isEmpty
-          ? ''
-          : (rows.first.values.first?.toString() ?? '');
-      if (status != 'ok') {
-        throw Exception(
-          'The backup database failed the integrity check ($status). '
-          'The live data was not modified.',
-        );
-      }
-    } finally {
-      db.close();
-    }
   }
 
   Future<void> _checkpointLiveDatabase() async {
