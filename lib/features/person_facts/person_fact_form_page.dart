@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -149,9 +150,9 @@ class _PersonFactFormPageState extends ConsumerState<PersonFactFormPage> {
       context.go('/people/${widget.personId}/facts');
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not save: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save. ${userErrorMessage(e)}')),
+      );
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }

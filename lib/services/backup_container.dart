@@ -3,7 +3,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:encrypt/encrypt.dart' as aes;
 import 'package:pointycastle/export.dart' as pc;
 
 /// The `VVBK1` encryption container for VanshVriksh backups.
@@ -45,19 +44,17 @@ class BackupContainerCodec {
     );
 
     final keys = _deriveKeyPair(password, salt, _pbkdf2Iterations);
-    final encrypter = aes.Encrypter(
-      aes.AES(aes.Key(keys.encryptionKey), mode: aes.AESMode.cbc),
-    );
-    final encrypted = encrypter.encryptBytes(
+    final cipherText = aesCbcPkcs7Encrypt(
+      keys.encryptionKey,
+      iv,
       Uint8List.fromList(input),
-      iv: aes.IV(iv),
     );
 
     final macInput = [
       ...salt,
       ..._u32be(_pbkdf2Iterations),
       ...iv,
-      ...encrypted.bytes,
+      ...cipherText,
     ];
     final mac = Hmac(sha256, keys.macKey).convert(macInput).bytes;
 
@@ -67,7 +64,7 @@ class BackupContainerCodec {
       ..._u32be(_pbkdf2Iterations),
       ...iv,
       ...mac,
-      ...encrypted.bytes,
+      ...cipherText,
     ];
   }
 
@@ -92,7 +89,7 @@ class BackupContainerCodec {
     final iterations = _u32beValue(input.sublist(iterationsStart, ivStart));
     final iv = Uint8List.fromList(input.sublist(ivStart, macStart));
     final expectedMac = input.sublist(macStart, cipherStart);
-    final cipherBytes = input.sublist(cipherStart);
+    final cipherBytes = Uint8List.fromList(input.sublist(cipherStart));
 
     final keys = _deriveKeyPair(password, salt, iterations);
     final actualMac = Hmac(
@@ -107,13 +104,7 @@ class BackupContainerCodec {
       );
     }
 
-    final encrypter = aes.Encrypter(
-      aes.AES(aes.Key(keys.encryptionKey), mode: aes.AESMode.cbc),
-    );
-    return encrypter.decryptBytes(
-      aes.Encrypted(Uint8List.fromList(cipherBytes)),
-      iv: aes.IV(iv),
-    );
+    return aesCbcPkcs7Decrypt(keys.encryptionKey, iv, cipherBytes);
   }
 
   static List<int> _decryptLegacy(List<int> input, String password) {
@@ -121,36 +112,28 @@ class BackupContainerCodec {
       throw const FormatException('Invalid encrypted backup.');
     }
 
-    final iv = aes.IV(Uint8List.fromList(input.sublist(0, 16)));
-    final cipherBytes = input.sublist(16);
+    final iv = Uint8List.fromList(input.sublist(0, 16));
+    final cipherBytes = Uint8List.fromList(input.sublist(16));
 
-    final attempts = <aes.Key Function()>[
+    final keys = <Uint8List Function()>[
       // PBKDF2 over the historical hard-coded salt.
-      () => aes.Key(
-        _pbkdf2(
-          password,
-          Uint8List.fromList(utf8.encode('vanshvriksh_backup_salt')),
-          100000,
-          32,
-        ),
+      () => _pbkdf2(
+        password,
+        Uint8List.fromList(utf8.encode('vanshvriksh_backup_salt')),
+        100000,
+        32,
       ),
       // v1: a bare SHA-256 of the password.
       () {
         final digest = sha256.convert(utf8.encode(password));
-        return aes.Key(Uint8List.fromList(digest.bytes));
+        return Uint8List.fromList(digest.bytes);
       },
     ];
-    for (final attempt in attempts) {
+    for (final deriveKey in keys) {
       try {
-        final encrypter = aes.Encrypter(
-          aes.AES(attempt(), mode: aes.AESMode.cbc),
-        );
-        return encrypter.decryptBytes(
-          aes.Encrypted(Uint8List.fromList(cipherBytes)),
-          iv: iv,
-        );
-      } catch (_) {
-        // Try the next legacy derivation.
+        return aesCbcPkcs7Decrypt(deriveKey(), iv, cipherBytes);
+      } on Object {
+        // Padding failed: try the next legacy derivation.
       }
     }
     throw StateError(
@@ -180,6 +163,50 @@ class BackupContainerCodec {
     final derivator = pc.KeyDerivator('SHA-256/HMAC/PBKDF2');
     derivator.init(pc.Pbkdf2Parameters(salt, iterations, length));
     return derivator.process(Uint8List.fromList(utf8.encode(password)));
+  }
+
+  /// AES-256-CBC with PKCS7 padding — the same wire format the historical
+  /// `encrypt` package produced, now built directly on pointycastle because
+  /// that wrapper package is discontinued.
+  static Uint8List aesCbcPkcs7Encrypt(
+    Uint8List key,
+    Uint8List iv,
+    Uint8List plaintext,
+  ) {
+    final cipher = _aesCbcPkcs7();
+    cipher.init(
+      true,
+      pc.PaddedBlockCipherParameters(
+        pc.ParametersWithIV(pc.KeyParameter(key), iv),
+        null,
+      ),
+    );
+    return cipher.process(plaintext);
+  }
+
+  /// The inverse of [aesCbcPkcs7Encrypt]; throws on bad padding, which is how
+  /// the legacy-format reader rejects a wrong key.
+  static Uint8List aesCbcPkcs7Decrypt(
+    Uint8List key,
+    Uint8List iv,
+    Uint8List cipherText,
+  ) {
+    final cipher = _aesCbcPkcs7();
+    cipher.init(
+      false,
+      pc.PaddedBlockCipherParameters(
+        pc.ParametersWithIV(pc.KeyParameter(key), iv),
+        null,
+      ),
+    );
+    return cipher.process(cipherText);
+  }
+
+  static pc.PaddedBlockCipherImpl _aesCbcPkcs7() {
+    return pc.PaddedBlockCipherImpl(
+      pc.PKCS7Padding(),
+      pc.CBCBlockCipher(pc.AESEngine()),
+    );
   }
 
   static Uint8List _u32be(int value) => Uint8List(4)

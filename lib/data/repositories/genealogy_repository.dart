@@ -282,6 +282,12 @@ class GenealogyRepository {
   /// Rows that simply reference the person (child links where they are the
   /// child, events, media, notes, to-dos, surname events) are left untouched and
   /// become reachable again if the delete is reverted.
+  ///
+  /// Everything the delete changes outside the person row is recorded in
+  /// `person_delete_journal` — the emptied slot, a family retirement, the
+  /// retired link ids — so [restorePerson] can undo it exactly. A merged
+  /// person cannot be deleted: that would need an un-merge, which has its own
+  /// integrity rules.
   Future<void> deletePerson(String personId) async {
     requireEditorScope(scope);
     final person = await _personDao.getPersonById(personId);
@@ -300,6 +306,10 @@ class GenealogyRepository {
 
     final now = DateTime.now();
     await _database.transaction(() async {
+      final retiredLinkIds = <String, List<String>>{};
+      final slotByFamily = <String, String>{};
+      final retiredFamilies = <String>{};
+
       for (final family in await _personDao.getFamiliesForPerson(personId)) {
         final isHusband = family.husbandId == personId;
         final remainingPartnerId = isHusband ? family.wifeId : family.husbandId;
@@ -316,27 +326,49 @@ class GenealogyRepository {
                   updatedAt: Value(now),
                 ),
         );
+        slotByFamily[family.id] = isHusband ? 'husband' : 'wife';
 
         if (remainingPartnerId == null) {
           // The family existed only for this person.
+          final retired = <String>[];
           for (final link in await _personDao.getChildrenForFamily(family.id)) {
             await _personDao.markFamilyChildDeleted(link.id, now);
+            retired.add(link.id);
           }
           await _personDao.markFamilyDeleted(family.id, now);
+          retiredLinkIds[family.id] = retired;
+          retiredFamilies.add(family.id);
         }
+
+        await _database
+            .into(_database.personDeleteJournal)
+            .insert(
+              PersonDeleteJournalCompanion.insert(
+                id: IdGenerator.newId(),
+                personId: personId,
+                familyId: family.id,
+                partnerSlot: Value(slotByFamily[family.id]),
+                familyRetired: Value(retiredFamilies.contains(family.id)),
+                childLinkIds: Value(retiredLinkIds[family.id]?.join(',') ?? ''),
+                createdAt: now,
+              ),
+            );
       }
 
       await _personDao.markPersonDeleted(personId, now);
     });
   }
 
-  /// Reverts a soft delete of the person row.
+  /// Reverts a soft delete of the person row, exactly.
   ///
-  /// Only the person is restored. Partner slots that [deletePerson] cleared are
-  /// not rebuilt, because nothing records whether a membership was removed by a
-  /// delete or deliberately, and the same is true of a family that was retired
-  /// with its child links. A merged person cannot be restored at all: that would
-  /// need an un-merge, which has its own integrity rules.
+  /// Everything [deletePerson] changed is recorded in `person_delete_journal`
+  /// and replayed here inside one transaction: the emptied partner slots are
+  /// re-seated, retired families are un-retired, and the child links that
+  /// were retired with them come back. Journal entries are consumed, so a
+  /// later deliberate change (a new slot clearing, another family retirement)
+  /// is never confused with what the delete did. A merged person cannot be
+  /// restored at all: that would need an un-merge, which has its own
+  /// integrity rules.
   Future<void> restorePerson(String personId) async {
     requireEditorScope(scope);
     final person = await _personDao.getPersonById(personId);
@@ -351,7 +383,58 @@ class GenealogyRepository {
     }
     if (!person.isDeleted) return;
 
-    await _personDao.restorePerson(personId, DateTime.now());
+    final now = DateTime.now();
+    await _database.transaction(() async {
+      await _personDao.restorePerson(personId, now);
+
+      final entries = await (_database.select(
+        _database.personDeleteJournal,
+      )..where((t) => t.personId.equals(personId))).get();
+      for (final entry in entries) {
+        if (entry.familyRetired) {
+          await _personDao.restoreFamily(entry.familyId, now);
+        }
+        final linkIds = (entry.childLinkIds ?? '')
+            .split(',')
+            .map((id) => id.trim())
+            .where((id) => id.isNotEmpty);
+        for (final linkId in linkIds) {
+          await _personDao.restoreFamilyChild(linkId, now);
+        }
+        final slot = entry.partnerSlot;
+        if (slot == 'husband' || slot == 'wife') {
+          // The other partner's delete may have retired this family after
+          // this person's delete left it with them. With this person back,
+          // the family is visible again: un-retire it and bring all of its
+          // child links back. The other partner's slot stays empty until
+          // their own restore replays their entry.
+          final family = await _personDao.getFamilyById(entry.familyId);
+          if (family != null && family.isDeleted) {
+            await _personDao.restoreFamily(entry.familyId, now);
+            for (final link in await _personDao.getAnyChildrenForFamily(
+              entry.familyId,
+            )) {
+              await _personDao.restoreFamilyChild(link.id, now);
+            }
+          }
+          await _personDao.updateFamilyFields(
+            entry.familyId,
+            slot == 'husband'
+                ? FamiliesV2Companion(
+                    husbandId: Value(personId),
+                    updatedAt: Value(now),
+                  )
+                : FamiliesV2Companion(
+                    wifeId: Value(personId),
+                    updatedAt: Value(now),
+                  ),
+          );
+        }
+        await (_database.delete(
+          _database.personDeleteJournal,
+        )..where((t) => t.id.equals(entry.id))).go();
+      }
+    });
   }
 
   Future<GenealogyPerson?> getPersonById(String id) =>

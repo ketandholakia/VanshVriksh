@@ -9,7 +9,7 @@
 // Column entries are `name|notnull|primaryKeyPosition|default` as reported by
 // `PRAGMA table_info`.
 //
-// Schema version: 15. Last reviewed: 2026-10-05.
+// Schema version: 16. Last reviewed: 2026-11-29.
 //
 // `citations`, `citation_links` and `todos` are deliberately absent. Earlier
 // versions created them, but no code ever produced or read them, so they were
@@ -154,6 +154,15 @@ const Map<String, List<String>> expectedColumns = {
     'created_at|0|0|null',
     'updated_at|0|0|null',
   ],
+  'person_delete_journal': [
+    'id|1|1|null',
+    'person_id|1|0|null',
+    'family_id|1|0|null',
+    'partner_slot|0|0|null',
+    'family_retired|1|0|0',
+    'child_link_ids|0|0|null',
+    'created_at|1|0|null',
+  ],
   'research_notes': [
     'id|1|1|null',
     'person_id|0|0|null',
@@ -211,6 +220,10 @@ const Map<String, List<String>> expectedForeignKeys = {
     'person_a_id|genealogy_persons|CASCADE',
     'person_b_id|genealogy_persons|CASCADE',
   ],
+  'person_delete_journal': [
+    'person_id|genealogy_persons|CASCADE',
+    'family_id|families_v2|CASCADE',
+  ],
   'research_notes': ['person_id|genealogy_persons|RESTRICT'],
   'surname_events': [
     'person_id|genealogy_persons|RESTRICT',
@@ -246,7 +259,8 @@ const Map<String, Set<String>> expectedUniqueConstraints = {
   'family_children_v2': {'family_id, child_id'},
   'genealogy_persons': {'uuid'},
   'person_bonds': {'person_a_id, person_b_id'},
+  'person_delete_journal': {'person_id, family_id'},
 };
 
 /// The schema version these expectations describe.
-const int expectedSchemaVersion = 15;
+const int expectedSchemaVersion = 16;

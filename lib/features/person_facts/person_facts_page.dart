@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -166,7 +167,8 @@ class _PersonFactsPageState extends ConsumerState<PersonFactsPage> {
               padding: EdgeInsets.all(16),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, stackTrace) => Text('Failed to load events: $error'),
+            error: (error, stackTrace) =>
+                Text('Failed to load events. ${userErrorMessage(error)}'),
             data: (events) {
               final filtered = events.where((event) {
                 final matchesSearch = _matchesSearch(
@@ -224,8 +226,9 @@ class _PersonFactsPageState extends ConsumerState<PersonFactsPage> {
               padding: EdgeInsets.all(16),
               child: Center(child: CircularProgressIndicator()),
             ),
-            error: (error, stackTrace) =>
-                Text('Failed to load research notes: $error'),
+            error: (error, stackTrace) => Text(
+              'Failed to load research notes. ${userErrorMessage(error)}',
+            ),
             data: (notes) {
               final filtered = notes.where((note) {
                 final matchesSearch = _matchesSearch(

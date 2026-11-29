@@ -8786,6 +8786,503 @@ class PersonBondsCompanion extends UpdateCompanion<PersonBond> {
   }
 }
 
+class $PersonDeleteJournalTable extends PersonDeleteJournal
+    with TableInfo<$PersonDeleteJournalTable, PersonDeleteJournalData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PersonDeleteJournalTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _personIdMeta = const VerificationMeta(
+    'personId',
+  );
+  @override
+  late final GeneratedColumn<String> personId = GeneratedColumn<String>(
+    'person_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES genealogy_persons (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _familyIdMeta = const VerificationMeta(
+    'familyId',
+  );
+  @override
+  late final GeneratedColumn<String> familyId = GeneratedColumn<String>(
+    'family_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES families_v2 (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _partnerSlotMeta = const VerificationMeta(
+    'partnerSlot',
+  );
+  @override
+  late final GeneratedColumn<String> partnerSlot = GeneratedColumn<String>(
+    'partner_slot',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _familyRetiredMeta = const VerificationMeta(
+    'familyRetired',
+  );
+  @override
+  late final GeneratedColumn<bool> familyRetired = GeneratedColumn<bool>(
+    'family_retired',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("family_retired" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _childLinkIdsMeta = const VerificationMeta(
+    'childLinkIds',
+  );
+  @override
+  late final GeneratedColumn<String> childLinkIds = GeneratedColumn<String>(
+    'child_link_ids',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    personId,
+    familyId,
+    partnerSlot,
+    familyRetired,
+    childLinkIds,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'person_delete_journal';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PersonDeleteJournalData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('person_id')) {
+      context.handle(
+        _personIdMeta,
+        personId.isAcceptableOrUnknown(data['person_id']!, _personIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_personIdMeta);
+    }
+    if (data.containsKey('family_id')) {
+      context.handle(
+        _familyIdMeta,
+        familyId.isAcceptableOrUnknown(data['family_id']!, _familyIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_familyIdMeta);
+    }
+    if (data.containsKey('partner_slot')) {
+      context.handle(
+        _partnerSlotMeta,
+        partnerSlot.isAcceptableOrUnknown(
+          data['partner_slot']!,
+          _partnerSlotMeta,
+        ),
+      );
+    }
+    if (data.containsKey('family_retired')) {
+      context.handle(
+        _familyRetiredMeta,
+        familyRetired.isAcceptableOrUnknown(
+          data['family_retired']!,
+          _familyRetiredMeta,
+        ),
+      );
+    }
+    if (data.containsKey('child_link_ids')) {
+      context.handle(
+        _childLinkIdsMeta,
+        childLinkIds.isAcceptableOrUnknown(
+          data['child_link_ids']!,
+          _childLinkIdsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PersonDeleteJournalData map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PersonDeleteJournalData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      personId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}person_id'],
+      )!,
+      familyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}family_id'],
+      )!,
+      partnerSlot: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}partner_slot'],
+      ),
+      familyRetired: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}family_retired'],
+      )!,
+      childLinkIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}child_link_ids'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PersonDeleteJournalTable createAlias(String alias) {
+    return $PersonDeleteJournalTable(attachedDatabase, alias);
+  }
+}
+
+class PersonDeleteJournalData extends DataClass
+    implements Insertable<PersonDeleteJournalData> {
+  final String id;
+  final String personId;
+  final String familyId;
+
+  /// `husband` or `wife`; null when the person was not a partner here.
+  final String? partnerSlot;
+  final bool familyRetired;
+
+  /// Comma-separated `family_children_v2` ids retired with this delete.
+  final String? childLinkIds;
+  final DateTime createdAt;
+  const PersonDeleteJournalData({
+    required this.id,
+    required this.personId,
+    required this.familyId,
+    this.partnerSlot,
+    required this.familyRetired,
+    this.childLinkIds,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['person_id'] = Variable<String>(personId);
+    map['family_id'] = Variable<String>(familyId);
+    if (!nullToAbsent || partnerSlot != null) {
+      map['partner_slot'] = Variable<String>(partnerSlot);
+    }
+    map['family_retired'] = Variable<bool>(familyRetired);
+    if (!nullToAbsent || childLinkIds != null) {
+      map['child_link_ids'] = Variable<String>(childLinkIds);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PersonDeleteJournalCompanion toCompanion(bool nullToAbsent) {
+    return PersonDeleteJournalCompanion(
+      id: Value(id),
+      personId: Value(personId),
+      familyId: Value(familyId),
+      partnerSlot: partnerSlot == null && nullToAbsent
+          ? const Value.absent()
+          : Value(partnerSlot),
+      familyRetired: Value(familyRetired),
+      childLinkIds: childLinkIds == null && nullToAbsent
+          ? const Value.absent()
+          : Value(childLinkIds),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory PersonDeleteJournalData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PersonDeleteJournalData(
+      id: serializer.fromJson<String>(json['id']),
+      personId: serializer.fromJson<String>(json['personId']),
+      familyId: serializer.fromJson<String>(json['familyId']),
+      partnerSlot: serializer.fromJson<String?>(json['partnerSlot']),
+      familyRetired: serializer.fromJson<bool>(json['familyRetired']),
+      childLinkIds: serializer.fromJson<String?>(json['childLinkIds']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'personId': serializer.toJson<String>(personId),
+      'familyId': serializer.toJson<String>(familyId),
+      'partnerSlot': serializer.toJson<String?>(partnerSlot),
+      'familyRetired': serializer.toJson<bool>(familyRetired),
+      'childLinkIds': serializer.toJson<String?>(childLinkIds),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  PersonDeleteJournalData copyWith({
+    String? id,
+    String? personId,
+    String? familyId,
+    Value<String?> partnerSlot = const Value.absent(),
+    bool? familyRetired,
+    Value<String?> childLinkIds = const Value.absent(),
+    DateTime? createdAt,
+  }) => PersonDeleteJournalData(
+    id: id ?? this.id,
+    personId: personId ?? this.personId,
+    familyId: familyId ?? this.familyId,
+    partnerSlot: partnerSlot.present ? partnerSlot.value : this.partnerSlot,
+    familyRetired: familyRetired ?? this.familyRetired,
+    childLinkIds: childLinkIds.present ? childLinkIds.value : this.childLinkIds,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  PersonDeleteJournalData copyWithCompanion(PersonDeleteJournalCompanion data) {
+    return PersonDeleteJournalData(
+      id: data.id.present ? data.id.value : this.id,
+      personId: data.personId.present ? data.personId.value : this.personId,
+      familyId: data.familyId.present ? data.familyId.value : this.familyId,
+      partnerSlot: data.partnerSlot.present
+          ? data.partnerSlot.value
+          : this.partnerSlot,
+      familyRetired: data.familyRetired.present
+          ? data.familyRetired.value
+          : this.familyRetired,
+      childLinkIds: data.childLinkIds.present
+          ? data.childLinkIds.value
+          : this.childLinkIds,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonDeleteJournalData(')
+          ..write('id: $id, ')
+          ..write('personId: $personId, ')
+          ..write('familyId: $familyId, ')
+          ..write('partnerSlot: $partnerSlot, ')
+          ..write('familyRetired: $familyRetired, ')
+          ..write('childLinkIds: $childLinkIds, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    personId,
+    familyId,
+    partnerSlot,
+    familyRetired,
+    childLinkIds,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PersonDeleteJournalData &&
+          other.id == this.id &&
+          other.personId == this.personId &&
+          other.familyId == this.familyId &&
+          other.partnerSlot == this.partnerSlot &&
+          other.familyRetired == this.familyRetired &&
+          other.childLinkIds == this.childLinkIds &&
+          other.createdAt == this.createdAt);
+}
+
+class PersonDeleteJournalCompanion
+    extends UpdateCompanion<PersonDeleteJournalData> {
+  final Value<String> id;
+  final Value<String> personId;
+  final Value<String> familyId;
+  final Value<String?> partnerSlot;
+  final Value<bool> familyRetired;
+  final Value<String?> childLinkIds;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const PersonDeleteJournalCompanion({
+    this.id = const Value.absent(),
+    this.personId = const Value.absent(),
+    this.familyId = const Value.absent(),
+    this.partnerSlot = const Value.absent(),
+    this.familyRetired = const Value.absent(),
+    this.childLinkIds = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PersonDeleteJournalCompanion.insert({
+    required String id,
+    required String personId,
+    required String familyId,
+    this.partnerSlot = const Value.absent(),
+    this.familyRetired = const Value.absent(),
+    this.childLinkIds = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       personId = Value(personId),
+       familyId = Value(familyId),
+       createdAt = Value(createdAt);
+  static Insertable<PersonDeleteJournalData> custom({
+    Expression<String>? id,
+    Expression<String>? personId,
+    Expression<String>? familyId,
+    Expression<String>? partnerSlot,
+    Expression<bool>? familyRetired,
+    Expression<String>? childLinkIds,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (personId != null) 'person_id': personId,
+      if (familyId != null) 'family_id': familyId,
+      if (partnerSlot != null) 'partner_slot': partnerSlot,
+      if (familyRetired != null) 'family_retired': familyRetired,
+      if (childLinkIds != null) 'child_link_ids': childLinkIds,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PersonDeleteJournalCompanion copyWith({
+    Value<String>? id,
+    Value<String>? personId,
+    Value<String>? familyId,
+    Value<String?>? partnerSlot,
+    Value<bool>? familyRetired,
+    Value<String?>? childLinkIds,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return PersonDeleteJournalCompanion(
+      id: id ?? this.id,
+      personId: personId ?? this.personId,
+      familyId: familyId ?? this.familyId,
+      partnerSlot: partnerSlot ?? this.partnerSlot,
+      familyRetired: familyRetired ?? this.familyRetired,
+      childLinkIds: childLinkIds ?? this.childLinkIds,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (personId.present) {
+      map['person_id'] = Variable<String>(personId.value);
+    }
+    if (familyId.present) {
+      map['family_id'] = Variable<String>(familyId.value);
+    }
+    if (partnerSlot.present) {
+      map['partner_slot'] = Variable<String>(partnerSlot.value);
+    }
+    if (familyRetired.present) {
+      map['family_retired'] = Variable<bool>(familyRetired.value);
+    }
+    if (childLinkIds.present) {
+      map['child_link_ids'] = Variable<String>(childLinkIds.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PersonDeleteJournalCompanion(')
+          ..write('id: $id, ')
+          ..write('personId: $personId, ')
+          ..write('familyId: $familyId, ')
+          ..write('partnerSlot: $partnerSlot, ')
+          ..write('familyRetired: $familyRetired, ')
+          ..write('childLinkIds: $childLinkIds, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -8805,6 +9302,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $ResearchNotesTable researchNotes = $ResearchNotesTable(this);
   late final $PersonBondsTable personBonds = $PersonBondsTable(this);
+  late final $PersonDeleteJournalTable personDeleteJournal =
+      $PersonDeleteJournalTable(this);
   late final Index idxFamilyTreesRootPerson = Index(
     'idx_family_trees_root_person',
     'CREATE INDEX idx_family_trees_root_person ON family_trees (root_person_id)',
@@ -8891,6 +9390,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     duplicateMarkers,
     researchNotes,
     personBonds,
+    personDeleteJournal,
     idxFamilyTreesRootPerson,
     idxGenealogyPersonsTreeId,
     idxGenealogyPersonsMergedInto,
@@ -8965,6 +9465,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('person_bonds', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'genealogy_persons',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('person_delete_journal', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'families_v2',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('person_delete_journal', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -9311,6 +9825,33 @@ final class $$GenealogyPersonsTableReferences
     ).filter((f) => f.personBId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_bondsAsBTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PersonDeleteJournalTable,
+    List<PersonDeleteJournalData>
+  >
+  _personDeleteJournalRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.personDeleteJournal,
+        aliasName: $_aliasNameGenerator(
+          db.genealogyPersons.id,
+          db.personDeleteJournal.personId,
+        ),
+      );
+
+  $$PersonDeleteJournalTableProcessedTableManager get personDeleteJournalRefs {
+    final manager = $$PersonDeleteJournalTableTableManager(
+      $_db,
+      $_db.personDeleteJournal,
+    ).filter((f) => f.personId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _personDeleteJournalRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -9805,6 +10346,31 @@ class $$GenealogyPersonsTableFilterComposer
           }) => $$PersonBondsTableFilterComposer(
             $db: $db,
             $table: $db.personBonds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> personDeleteJournalRefs(
+    Expression<bool> Function($$PersonDeleteJournalTableFilterComposer f) f,
+  ) {
+    final $$PersonDeleteJournalTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.personDeleteJournal,
+      getReferencedColumn: (t) => t.personId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PersonDeleteJournalTableFilterComposer(
+            $db: $db,
+            $table: $db.personDeleteJournal,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10494,6 +11060,32 @@ class $$GenealogyPersonsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> personDeleteJournalRefs<T extends Object>(
+    Expression<T> Function($$PersonDeleteJournalTableAnnotationComposer a) f,
+  ) {
+    final $$PersonDeleteJournalTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.personDeleteJournal,
+          getReferencedColumn: (t) => t.personId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PersonDeleteJournalTableAnnotationComposer(
+                $db: $db,
+                $table: $db.personDeleteJournal,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$GenealogyPersonsTableTableManager
@@ -10522,6 +11114,7 @@ class $$GenealogyPersonsTableTableManager
             bool researchNotesRefs,
             bool bondsAsA,
             bool bondsAsB,
+            bool personDeleteJournalRefs,
           })
         > {
   $$GenealogyPersonsTableTableManager(
@@ -10727,6 +11320,7 @@ class $$GenealogyPersonsTableTableManager
                 researchNotesRefs = false,
                 bondsAsA = false,
                 bondsAsB = false,
+                personDeleteJournalRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -10742,6 +11336,7 @@ class $$GenealogyPersonsTableTableManager
                     if (researchNotesRefs) db.researchNotes,
                     if (bondsAsA) db.personBonds,
                     if (bondsAsB) db.personBonds,
+                    if (personDeleteJournalRefs) db.personDeleteJournal,
                   ],
                   addJoins:
                       <
@@ -11010,6 +11605,27 @@ class $$GenealogyPersonsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (personDeleteJournalRefs)
+                        await $_getPrefetchedData<
+                          GenealogyPerson,
+                          $GenealogyPersonsTable,
+                          PersonDeleteJournalData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GenealogyPersonsTableReferences
+                              ._personDeleteJournalRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GenealogyPersonsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).personDeleteJournalRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.personId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11043,6 +11659,7 @@ typedef $$GenealogyPersonsTableProcessedTableManager =
         bool researchNotesRefs,
         bool bondsAsA,
         bool bondsAsB,
+        bool personDeleteJournalRefs,
       })
     >;
 typedef $$FamilyTreesTableCreateCompanionBuilder =
@@ -12940,6 +13557,33 @@ final class $$FamiliesV2TableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $PersonDeleteJournalTable,
+    List<PersonDeleteJournalData>
+  >
+  _personDeleteJournalRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.personDeleteJournal,
+        aliasName: $_aliasNameGenerator(
+          db.familiesV2.id,
+          db.personDeleteJournal.familyId,
+        ),
+      );
+
+  $$PersonDeleteJournalTableProcessedTableManager get personDeleteJournalRefs {
+    final manager = $$PersonDeleteJournalTableTableManager(
+      $_db,
+      $_db.personDeleteJournal,
+    ).filter((f) => f.familyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _personDeleteJournalRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$FamiliesV2TableFilterComposer
@@ -13171,6 +13815,31 @@ class $$FamiliesV2TableFilterComposer
           }) => $$FamilyChildrenV2TableFilterComposer(
             $db: $db,
             $table: $db.familyChildrenV2,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> personDeleteJournalRefs(
+    Expression<bool> Function($$PersonDeleteJournalTableFilterComposer f) f,
+  ) {
+    final $$PersonDeleteJournalTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.personDeleteJournal,
+      getReferencedColumn: (t) => t.familyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PersonDeleteJournalTableFilterComposer(
+            $db: $db,
+            $table: $db.personDeleteJournal,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -13622,6 +14291,32 @@ class $$FamiliesV2TableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> personDeleteJournalRefs<T extends Object>(
+    Expression<T> Function($$PersonDeleteJournalTableAnnotationComposer a) f,
+  ) {
+    final $$PersonDeleteJournalTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.personDeleteJournal,
+          getReferencedColumn: (t) => t.familyId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PersonDeleteJournalTableAnnotationComposer(
+                $db: $db,
+                $table: $db.personDeleteJournal,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$FamiliesV2TableTableManager
@@ -13642,6 +14337,7 @@ class $$FamiliesV2TableTableManager
             bool husbandId,
             bool wifeId,
             bool familyChildrenV2Refs,
+            bool personDeleteJournalRefs,
           })
         > {
   $$FamiliesV2TableTableManager(_$AppDatabase db, $FamiliesV2Table table)
@@ -13801,11 +14497,13 @@ class $$FamiliesV2TableTableManager
                 husbandId = false,
                 wifeId = false,
                 familyChildrenV2Refs = false,
+                personDeleteJournalRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (familyChildrenV2Refs) db.familyChildrenV2,
+                    if (personDeleteJournalRefs) db.personDeleteJournal,
                   ],
                   addJoins:
                       <
@@ -13891,6 +14589,27 @@ class $$FamiliesV2TableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (personDeleteJournalRefs)
+                        await $_getPrefetchedData<
+                          FamiliesV2Data,
+                          $FamiliesV2Table,
+                          PersonDeleteJournalData
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FamiliesV2TableReferences
+                              ._personDeleteJournalRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FamiliesV2TableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).personDeleteJournalRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.familyId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -13916,6 +14635,7 @@ typedef $$FamiliesV2TableProcessedTableManager =
         bool husbandId,
         bool wifeId,
         bool familyChildrenV2Refs,
+        bool personDeleteJournalRefs,
       })
     >;
 typedef $$FamilyChildrenV2TableCreateCompanionBuilder =
@@ -16138,6 +16858,481 @@ typedef $$PersonBondsTableProcessedTableManager =
       PersonBond,
       PrefetchHooks Function({bool personAId, bool personBId})
     >;
+typedef $$PersonDeleteJournalTableCreateCompanionBuilder =
+    PersonDeleteJournalCompanion Function({
+      required String id,
+      required String personId,
+      required String familyId,
+      Value<String?> partnerSlot,
+      Value<bool> familyRetired,
+      Value<String?> childLinkIds,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$PersonDeleteJournalTableUpdateCompanionBuilder =
+    PersonDeleteJournalCompanion Function({
+      Value<String> id,
+      Value<String> personId,
+      Value<String> familyId,
+      Value<String?> partnerSlot,
+      Value<bool> familyRetired,
+      Value<String?> childLinkIds,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$PersonDeleteJournalTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $PersonDeleteJournalTable,
+          PersonDeleteJournalData
+        > {
+  $$PersonDeleteJournalTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GenealogyPersonsTable _personIdTable(_$AppDatabase db) =>
+      db.genealogyPersons.createAlias(
+        $_aliasNameGenerator(
+          db.personDeleteJournal.personId,
+          db.genealogyPersons.id,
+        ),
+      );
+
+  $$GenealogyPersonsTableProcessedTableManager get personId {
+    final $_column = $_itemColumn<String>('person_id')!;
+
+    final manager = $$GenealogyPersonsTableTableManager(
+      $_db,
+      $_db.genealogyPersons,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_personIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FamiliesV2Table _familyIdTable(_$AppDatabase db) =>
+      db.familiesV2.createAlias(
+        $_aliasNameGenerator(db.personDeleteJournal.familyId, db.familiesV2.id),
+      );
+
+  $$FamiliesV2TableProcessedTableManager get familyId {
+    final $_column = $_itemColumn<String>('family_id')!;
+
+    final manager = $$FamiliesV2TableTableManager(
+      $_db,
+      $_db.familiesV2,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_familyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PersonDeleteJournalTableFilterComposer
+    extends Composer<_$AppDatabase, $PersonDeleteJournalTable> {
+  $$PersonDeleteJournalTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get partnerSlot => $composableBuilder(
+    column: $table.partnerSlot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get familyRetired => $composableBuilder(
+    column: $table.familyRetired,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get childLinkIds => $composableBuilder(
+    column: $table.childLinkIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GenealogyPersonsTableFilterComposer get personId {
+    final $$GenealogyPersonsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.genealogyPersons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenealogyPersonsTableFilterComposer(
+            $db: $db,
+            $table: $db.genealogyPersons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FamiliesV2TableFilterComposer get familyId {
+    final $$FamiliesV2TableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.familyId,
+      referencedTable: $db.familiesV2,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FamiliesV2TableFilterComposer(
+            $db: $db,
+            $table: $db.familiesV2,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PersonDeleteJournalTableOrderingComposer
+    extends Composer<_$AppDatabase, $PersonDeleteJournalTable> {
+  $$PersonDeleteJournalTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get partnerSlot => $composableBuilder(
+    column: $table.partnerSlot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get familyRetired => $composableBuilder(
+    column: $table.familyRetired,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get childLinkIds => $composableBuilder(
+    column: $table.childLinkIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GenealogyPersonsTableOrderingComposer get personId {
+    final $$GenealogyPersonsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.genealogyPersons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenealogyPersonsTableOrderingComposer(
+            $db: $db,
+            $table: $db.genealogyPersons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FamiliesV2TableOrderingComposer get familyId {
+    final $$FamiliesV2TableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.familyId,
+      referencedTable: $db.familiesV2,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FamiliesV2TableOrderingComposer(
+            $db: $db,
+            $table: $db.familiesV2,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PersonDeleteJournalTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PersonDeleteJournalTable> {
+  $$PersonDeleteJournalTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get partnerSlot => $composableBuilder(
+    column: $table.partnerSlot,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get familyRetired => $composableBuilder(
+    column: $table.familyRetired,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get childLinkIds => $composableBuilder(
+    column: $table.childLinkIds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$GenealogyPersonsTableAnnotationComposer get personId {
+    final $$GenealogyPersonsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.personId,
+      referencedTable: $db.genealogyPersons,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GenealogyPersonsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.genealogyPersons,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FamiliesV2TableAnnotationComposer get familyId {
+    final $$FamiliesV2TableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.familyId,
+      referencedTable: $db.familiesV2,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FamiliesV2TableAnnotationComposer(
+            $db: $db,
+            $table: $db.familiesV2,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PersonDeleteJournalTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PersonDeleteJournalTable,
+          PersonDeleteJournalData,
+          $$PersonDeleteJournalTableFilterComposer,
+          $$PersonDeleteJournalTableOrderingComposer,
+          $$PersonDeleteJournalTableAnnotationComposer,
+          $$PersonDeleteJournalTableCreateCompanionBuilder,
+          $$PersonDeleteJournalTableUpdateCompanionBuilder,
+          (PersonDeleteJournalData, $$PersonDeleteJournalTableReferences),
+          PersonDeleteJournalData,
+          PrefetchHooks Function({bool personId, bool familyId})
+        > {
+  $$PersonDeleteJournalTableTableManager(
+    _$AppDatabase db,
+    $PersonDeleteJournalTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PersonDeleteJournalTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PersonDeleteJournalTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PersonDeleteJournalTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> personId = const Value.absent(),
+                Value<String> familyId = const Value.absent(),
+                Value<String?> partnerSlot = const Value.absent(),
+                Value<bool> familyRetired = const Value.absent(),
+                Value<String?> childLinkIds = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PersonDeleteJournalCompanion(
+                id: id,
+                personId: personId,
+                familyId: familyId,
+                partnerSlot: partnerSlot,
+                familyRetired: familyRetired,
+                childLinkIds: childLinkIds,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String personId,
+                required String familyId,
+                Value<String?> partnerSlot = const Value.absent(),
+                Value<bool> familyRetired = const Value.absent(),
+                Value<String?> childLinkIds = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PersonDeleteJournalCompanion.insert(
+                id: id,
+                personId: personId,
+                familyId: familyId,
+                partnerSlot: partnerSlot,
+                familyRetired: familyRetired,
+                childLinkIds: childLinkIds,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$PersonDeleteJournalTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({personId = false, familyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (personId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.personId,
+                                referencedTable:
+                                    $$PersonDeleteJournalTableReferences
+                                        ._personIdTable(db),
+                                referencedColumn:
+                                    $$PersonDeleteJournalTableReferences
+                                        ._personIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+                    if (familyId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.familyId,
+                                referencedTable:
+                                    $$PersonDeleteJournalTableReferences
+                                        ._familyIdTable(db),
+                                referencedColumn:
+                                    $$PersonDeleteJournalTableReferences
+                                        ._familyIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PersonDeleteJournalTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PersonDeleteJournalTable,
+      PersonDeleteJournalData,
+      $$PersonDeleteJournalTableFilterComposer,
+      $$PersonDeleteJournalTableOrderingComposer,
+      $$PersonDeleteJournalTableAnnotationComposer,
+      $$PersonDeleteJournalTableCreateCompanionBuilder,
+      $$PersonDeleteJournalTableUpdateCompanionBuilder,
+      (PersonDeleteJournalData, $$PersonDeleteJournalTableReferences),
+      PersonDeleteJournalData,
+      PrefetchHooks Function({bool personId, bool familyId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -16162,4 +17357,6 @@ class $AppDatabaseManager {
       $$ResearchNotesTableTableManager(_db, _db.researchNotes);
   $$PersonBondsTableTableManager get personBonds =>
       $$PersonBondsTableTableManager(_db, _db.personBonds);
+  $$PersonDeleteJournalTableTableManager get personDeleteJournal =>
+      $$PersonDeleteJournalTableTableManager(_db, _db.personDeleteJournal);
 }

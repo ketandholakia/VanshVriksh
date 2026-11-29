@@ -5,16 +5,21 @@
 // historical formats.
 
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:pointycastle/export.dart' as pc;
 
 import 'package:vanshvriksh/services/backup_container.dart';
 import 'package:vanshvriksh/services/backup_service.dart';
+
+Uint8List _randomIv() {
+  final random = Random.secure();
+  return Uint8List.fromList(List.generate(16, (_) => random.nextInt(256)));
+}
 
 void main() {
   group('BackupContainerCodec', () {
@@ -60,21 +65,16 @@ void main() {
       // Reproduce the previous container: iv(16) + AES-CBC ciphertext with a
       // PBKDF2 key over the hard-coded salt.
       final plaintext = Uint8List.fromList(utf8.encode('old backup bytes'));
-      final iv = encrypt.IV.fromSecureRandom(16);
-      final key = encrypt.Key(
-        _pbkdf2(
-          'old password',
-          utf8.encode('vanshvriksh_backup_salt'),
-          100000,
-          32,
-        ),
-      );
-      final encrypter = encrypt.Encrypter(
-        encrypt.AES(key, mode: encrypt.AESMode.cbc),
+      final iv = _randomIv();
+      final key = _pbkdf2(
+        'old password',
+        utf8.encode('vanshvriksh_backup_salt'),
+        100000,
+        32,
       );
       final legacy = [
-        ...iv.bytes,
-        ...encrypter.encryptBytes(plaintext, iv: iv).bytes,
+        ...iv,
+        ...BackupContainerCodec.aesCbcPkcs7Encrypt(key, iv, plaintext),
       ];
 
       final opened = BackupContainerCodec.decrypt(legacy, 'old password');
@@ -83,15 +83,12 @@ void main() {
 
     test('reads the v1 bare-SHA-256 key format', () {
       final plaintext = Uint8List.fromList(utf8.encode('v1 backup'));
-      final iv = encrypt.IV.fromSecureRandom(16);
+      final iv = _randomIv();
       final digest = sha256.convert(utf8.encode('v1 password'));
-      final key = encrypt.Key(Uint8List.fromList(digest.bytes));
-      final encrypter = encrypt.Encrypter(
-        encrypt.AES(key, mode: encrypt.AESMode.cbc),
-      );
+      final key = Uint8List.fromList(digest.bytes);
       final legacy = [
-        ...iv.bytes,
-        ...encrypter.encryptBytes(plaintext, iv: iv).bytes,
+        ...iv,
+        ...BackupContainerCodec.aesCbcPkcs7Encrypt(key, iv, plaintext),
       ];
 
       final opened = BackupContainerCodec.decrypt(legacy, 'v1 password');

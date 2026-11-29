@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -98,14 +99,71 @@ Future<void> exportGedcom(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) Navigator.of(context).pop();
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to export GEDCOM: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to export GEDCOM. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 }
 
 String _two(int value) => value.toString().padLeft(2, '0');
+
+/// The one-line outcome shown in the snackbar after an import.
+String gedcomImportSummaryText(GedcomImportReport report) {
+  final buffer = StringBuffer(
+    'Imported ${report.people} people and ${report.families} '
+    'families, ${report.childLinks} child links, ${report.sources} sources, and ${report.notes} notes. '
+    '${report.duplicateMarkers} duplicate pairs need review.',
+  );
+  if (report.hasWarnings) {
+    buffer.write(
+      ' ${report.quarantinedCyclicEdges.length} cyclic links quarantined; '
+      '${report.chronologyWarnings.length} chronology warnings; '
+      '${report.unsafeMergeCandidates.length} unsafe merge candidates; '
+      '${report.warnings.length} parser/reference warnings.',
+    );
+  }
+  return buffer.toString();
+}
+
+/// The lines of the details dialog: one per parser warning, quarantined
+/// cyclic link, chronology contradiction and blocked merge.
+List<String> gedcomImportWarningLines(GedcomImportReport report) {
+  return [
+    ...report.warnings,
+    ...report.quarantinedCyclicEdges.map(
+      (e) => 'Quarantined ${e.familyId} → ${e.childId}: ${e.reason}',
+    ),
+    ...report.chronologyWarnings.map((w) => '${w.code}: ${w.message}'),
+    ...report.unsafeMergeCandidates.map(
+      (m) => 'Merge blocked: ancestry connects ${m.firstId} and ${m.secondId}',
+    ),
+  ];
+}
+
+/// The scrollable details dialog behind the snackbar's "Details" action.
+Future<void> showGedcomImportWarnings(
+  BuildContext context,
+  GedcomImportReport report,
+) {
+  return showDialog<void>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('GEDCOM import warnings'),
+      content: SingleChildScrollView(
+        child: Text(gedcomImportWarningLines(report).join('\n')),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
 
 /// Picks a `.ged` file, imports it transactionally, and reports the outcome —
 /// including a details dialog when the import produced warnings.
@@ -128,58 +186,14 @@ Future<void> importGedcom(BuildContext context, WidgetRef ref) async {
           const GedcomImportResult(people: 0, families: 0, childLinks: 0);
       if (context.mounted) Navigator.of(context).pop();
       if (context.mounted) {
-        final summary = StringBuffer(
-          'Imported ${importResult.people} people and ${importResult.families} '
-          'families, ${importResult.childLinks} child links, ${importResult.sources} sources, and ${importResult.notes} notes. '
-          '${importResult.duplicateMarkers} duplicate pairs need review.',
-        );
-        if (importResult.hasWarnings) {
-          summary.write(
-            ' ${importResult.quarantinedCyclicEdges.length} cyclic links quarantined; '
-            '${importResult.chronologyWarnings.length} chronology warnings; '
-            '${importResult.unsafeMergeCandidates.length} unsafe merge candidates; '
-            '${importResult.warnings.length} parser/reference warnings.',
-          );
-        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(summary.toString()),
+            content: Text(gedcomImportSummaryText(importResult)),
             action: importResult.hasWarnings
                 ? SnackBarAction(
                     label: 'Details',
-                    onPressed: () {
-                      showDialog<void>(
-                        context: context,
-                        builder: (dialogContext) => AlertDialog(
-                          title: const Text('GEDCOM import warnings'),
-                          content: SingleChildScrollView(
-                            child: Text(
-                              [
-                                ...importResult.warnings,
-                                ...importResult.quarantinedCyclicEdges.map(
-                                  (e) =>
-                                      'Quarantined ${e.familyId} → ${e.childId}: ${e.reason}',
-                                ),
-                                ...importResult.chronologyWarnings.map(
-                                  (w) => '${w.code}: ${w.message}',
-                                ),
-                                ...importResult.unsafeMergeCandidates.map(
-                                  (m) =>
-                                      'Merge blocked: ancestry connects ${m.firstId} and ${m.secondId}',
-                                ),
-                              ].join('\n'),
-                            ),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () =>
-                                  Navigator.of(dialogContext).pop(),
-                              child: const Text('Close'),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                    onPressed: () =>
+                        showGedcomImportWarnings(context, importResult),
                   )
                 : null,
           ),
@@ -189,9 +203,11 @@ Future<void> importGedcom(BuildContext context, WidgetRef ref) async {
   } catch (e) {
     if (context.mounted) Navigator.of(context).pop();
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Failed to import GEDCOM: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to import GEDCOM. ${userErrorMessage(e)}'),
+        ),
+      );
     }
   }
 }

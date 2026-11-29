@@ -11,6 +11,7 @@ import 'tables/family_trees_table.dart';
 import 'tables/genealogy_persons_table.dart';
 import 'tables/media_items_table.dart';
 import 'tables/person_bonds_table.dart';
+import 'tables/person_delete_journal_table.dart';
 import 'tables/research_notes_table.dart';
 import 'tables/surname_events_table.dart';
 import 'daos/events_dao.dart';
@@ -51,6 +52,7 @@ part 'app_database.g.dart';
     DuplicateMarkers,
     ResearchNotes,
     PersonBonds,
+    PersonDeleteJournal,
   ],
   daos: [GenealogyPersonDao, EventsDao, ResearchNotesDao],
 )
@@ -59,7 +61,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.e);
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +145,10 @@ class AppDatabase extends _$AppDatabase {
     await ensure('duplicate_markers', () => m.createTable(duplicateMarkers));
     await ensure('research_notes', () => m.createTable(researchNotes));
     await ensure('person_bonds', () => m.createTable(personBonds));
+    await ensure(
+      'person_delete_journal',
+      () => m.createTable(personDeleteJournal),
+    );
   }
 
   /// Rebuilds every canonical table so the physical schema matches the model:
@@ -170,6 +176,7 @@ class AppDatabase extends _$AppDatabase {
     await m.alterTable(TableMigration(mediaItems));
     await m.alterTable(TableMigration(researchNotes));
     await m.alterTable(TableMigration(personBonds));
+    await m.alterTable(TableMigration(personDeleteJournal));
   }
 
   /// Older `persons` tables lack columns that later versions added. They are

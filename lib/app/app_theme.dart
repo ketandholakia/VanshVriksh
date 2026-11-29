@@ -13,7 +13,11 @@ class AppTheme {
   static const Color slate = Color(0xFF546A76);
   static const Color text = Color(0xFF243029);
 
-  static ThemeData get lightTheme {
+  // Built once instead of on every MaterialApp rebuild.
+  static final ThemeData lightTheme = _buildLightTheme();
+  static final ThemeData darkTheme = _buildDarkTheme();
+
+  static ThemeData _buildLightTheme() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: deepForest,
       primary: deepForest,
@@ -81,7 +85,7 @@ class AppTheme {
     );
   }
 
-  static ThemeData get darkTheme {
+  static ThemeData _buildDarkTheme() {
     final colorScheme = ColorScheme.fromSeed(
       seedColor: burnedGold,
       primary: Color(0xFF8FAF7F),

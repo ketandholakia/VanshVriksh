@@ -1,0 +1,27 @@
+{
+  "@@locale": "en",
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Bottom navigation label for the dashboard."
+  },
+  "navPeople": "People",
+  "@navPeople": {
+    "description": "Bottom navigation label for the people list."
+  },
+  "navTree": "Tree",
+  "@navTree": {
+    "description": "Bottom navigation label for the family tree."
+  },
+  "navBackup": "Backup",
+  "@navBackup": {
+    "description": "Bottom navigation label for backup and restore."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "Bottom navigation label for settings."
+  },
+  "appTitle": "VanshVriksh",
+  "@appTitle": {
+    "description": "The application name shown in the task switcher."
+  }
+}

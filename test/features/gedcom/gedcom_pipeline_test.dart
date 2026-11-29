@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vanshvriksh/data/providers/database_provider.dart';
 import 'package:vanshvriksh/data/providers/tree_visibility_scope_provider.dart';
 import 'package:vanshvriksh/features/integrity/integrity_check_providers.dart';
+import '../../support/schema_expectations.dart' show expectedSchemaVersion;
 import '../../support/test_database.dart';
 
 void main() {
@@ -493,7 +494,7 @@ void main() {
           ).importBytes(utf8.encode(data), 'default-tree'),
           throwsA(isA<ReadOnlyProjectionException>()),
         );
-        expect(db.schemaVersion, 15);
+        expect(db.schemaVersion, expectedSchemaVersion);
       },
     );
   });

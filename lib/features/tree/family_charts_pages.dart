@@ -1,3 +1,4 @@
+import '../../core/utils/user_error_message.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -204,9 +205,11 @@ class _ChartScaffoldState<T> extends ConsumerState<_ChartScaffold<T>> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Could not export the chart: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Could not export the chart. ${userErrorMessage(e)}'),
+        ),
+      );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -241,7 +244,7 @@ class _ChartScaffoldState<T> extends ConsumerState<_ChartScaffold<T>> {
         error: (error, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Failed to load chart: $error'),
+            child: Text('Failed to load chart. ${userErrorMessage(error)}'),
           ),
         ),
         data: (data) {

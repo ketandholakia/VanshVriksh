@@ -21,6 +21,8 @@ import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'package:vanshvriksh/data/database/app_database.dart';
 
+import '../support/schema_expectations.dart' show expectedSchemaVersion;
+
 /// The `persons` / `relationships` tables as they existed before schema v10.
 const _legacySchema = <String>[
   '''
@@ -451,7 +453,7 @@ void main() {
         'c2',
         'c3',
       });
-      expect(storedUserVersion(), 15);
+      expect(storedUserVersion(), expectedSchemaVersion);
     });
   });
 

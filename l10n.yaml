@@ -1,0 +1,11 @@
+# Flutter's gen-l10n configuration: `flutter gen-l10n` (also run by any
+# build with `generate: true`) reads the template below and writes
+# AppLocalizations into lib/l10n/generated, which is committed like the
+# rest of the source.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-dir: lib/l10n/generated
+# `of(context)` stays non-nullable; the framework always falls back to the
+# template locale.
+nullable-getter: false
