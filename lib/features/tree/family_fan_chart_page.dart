@@ -10,6 +10,7 @@ import '../../data/database/app_database.dart';
 import '../people/people_providers.dart';
 import '../settings/app_settings_provider.dart';
 import 'family_charts_pages.dart';
+import 'tree_chart_page_scaffold.dart';
 import 'tree_models.dart';
 import 'tree_providers.dart';
 import 'tree_view_mode_toggle.dart';
@@ -23,65 +24,20 @@ class FamilyFanChartPage extends ConsumerStatefulWidget {
   ConsumerState<FamilyFanChartPage> createState() => _FamilyFanChartPageState();
 }
 
-class _FamilyFanChartPageState extends ConsumerState<FamilyFanChartPage> {
+class _FamilyFanChartPageState extends ConsumerState<FamilyFanChartPage>
+    with TreeRootPersonHost<FamilyFanChartPage> {
   @override
-  void initState() {
-    super.initState();
-
-    Future.microtask(() {
-      if (widget.rootPersonId != null) {
-        ref
-            .read(selectedRootPersonIdProvider.notifier)
-            .setRootPersonId(widget.rootPersonId);
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    final rememberRootEnabled =
-        ref.read(rememberLastRootPersonProvider).value ??
-        rememberLastRootPersonDefault;
-    if (!rememberRootEnabled) {
-      ref.read(selectedRootPersonIdProvider.notifier).setRootPersonId(null);
-    }
-    super.dispose();
-  }
+  String? get routeRootPersonId => widget.rootPersonId;
 
   @override
   Widget build(BuildContext context) {
-    final selectedRootId = ref.watch(selectedRootPersonIdProvider);
-    final firstPersonAsync = ref.watch(firstPersonProvider);
+    final chart = watchTreeChartPageState(
+      ref,
+      routeRootPersonId: widget.rootPersonId,
+    );
+    final rootId = chart.rootId;
     final peopleAsync = ref.watch(peopleListProvider);
-    final savedRootAsync = ref.watch(lastRootPersonIdProvider);
-    final defaultRootAsync = ref.watch(defaultRootPersonIdProvider);
-    final rememberRootEnabled =
-        ref.watch(rememberLastRootPersonProvider).value ??
-        rememberLastRootPersonDefault;
-    final rootId =
-        selectedRootId ??
-        widget.rootPersonId ??
-        (rememberRootEnabled ? savedRootAsync.value : null) ??
-        defaultRootAsync.value ??
-        firstPersonAsync.asData?.value?.id;
-    final dateFormat =
-        ref.watch(dateDisplayFormatProvider).value ?? dateDisplayFormatDefault;
-    final labelStyle =
-        ref.watch(relationshipLabelStyleProvider).value ??
-        relationshipLabelStyleDefault;
-    final photoFitMode =
-        ref.watch(personPhotoFitModeProvider).value ??
-        personPhotoFitModeDefault;
-    final treeSpacing =
-        ref.watch(treeCardSpacingProvider).value ?? treeCardSpacingDefault;
-    final treeDensity =
-        ref.watch(treeCardDensityProvider).value ?? treeCardDensityDefault;
-    final lineThickness =
-        ref.watch(treeLineThicknessProvider).value ?? treeLineThicknessDefault;
-    final zoomOnLoad = ref.watch(zoomOnLoadProvider).value ?? zoomOnLoadDefault;
-    final hideYearsForLiving =
-        ref.watch(hideYearsForLivingProvider).value ??
-        hideYearsForLivingDefault;
+    final firstPersonAsync = ref.watch(firstPersonProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -123,173 +79,70 @@ class _FamilyFanChartPageState extends ConsumerState<FamilyFanChartPage> {
             ),
           ),
         ),
-        data: (firstPerson) {
-          if (firstPerson == null) {
-            return _EmptyFanView(
-              onAddPerson: () => context.push('/people/add?returnTo=/fan-tree'),
-            );
-          }
-
-          final rootId =
-              selectedRootId ??
-              widget.rootPersonId ??
-              (rememberRootEnabled ? savedRootAsync.value : null) ??
-              defaultRootAsync.value ??
-              firstPerson.id;
-          final ancestryAsync = ref.watch(ancestryFanChartProvider(rootId));
-
-          return Column(
-            children: [
-              peopleAsync.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (error, stackTrace) => const SizedBox.shrink(),
-                data: (people) => _RootPersonSelector(
-                  people: people,
-                  selectedPersonId: rootId,
-                  onChanged: (personId) {
-                    if (personId == null) return;
-                    ref
-                        .read(selectedRootPersonIdProvider.notifier)
-                        .setRootPersonId(personId);
-                  },
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: const [
-                        Icon(Icons.touch_app_outlined),
-                        SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Tap a card to view profile. Long press a person to make them root. Tap a missing ancestor slot to add father or mother.',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: ancestryAsync.when(
-                  loading: () =>
-                      const Center(child: CircularProgressIndicator()),
-                  error: (error, stackTrace) => Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        'Failed to render fan chart:\n$error',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                  data: (fanChartData) {
-                    if (fanChartData == null) {
-                      return const Center(
-                        child: Text('Selected person not found'),
-                      );
-                    }
-
-                    return _AncestryFanChartCanvas(
-                      data: fanChartData,
-                      dateFormat: dateFormat,
-                      labelStyle: labelStyle,
-                      photoFitMode: photoFitMode,
-                      spacing: treeSpacing,
-                      density: treeDensity,
-                      lineThickness: lineThickness,
-                      hideYearsForLiving: hideYearsForLiving,
-                      zoomOnLoad: zoomOnLoad,
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _RootPersonSelector extends StatelessWidget {
-  const _RootPersonSelector({
-    required this.people,
-    required this.selectedPersonId,
-    required this.onChanged,
-  });
-
-  final List<GenealogyPerson> people;
-  final String selectedPersonId;
-  final ValueChanged<String?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      elevation: 1,
-      color: Theme.of(context).colorScheme.surface,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: DropdownButtonFormField<String>(
-          initialValue: selectedPersonId,
-          decoration: const InputDecoration(
-            labelText: 'Root Person',
-            prefixIcon: Icon(Icons.pie_chart_outline),
-          ),
-          items: people
-              .map(
-                (person) => DropdownMenuItem(
-                  value: person.id,
-                  child: Text(person.fullName),
-                ),
+        data: (firstPerson) => rootId == null
+            ? EmptyChartView(
+                icon: Icons.pie_chart_outline,
+                title: 'No fan chart yet',
+                message:
+                    'Add your first family member to start building the fan chart.',
+                onAddPerson: () =>
+                    context.push('/people/add?returnTo=/fan-tree'),
               )
-              .toList(),
-          onChanged: onChanged,
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyFanView extends StatelessWidget {
-  const _EmptyFanView({required this.onAddPerson});
-
-  final VoidCallback onAddPerson;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.pie_chart_outline,
-              size: 76,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'No fan chart yet',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Add your first family member to start building the fan chart.',
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onAddPerson,
-              icon: const Icon(Icons.person_add_alt_1),
-              label: const Text('Add First Person'),
-            ),
-          ],
-        ),
+            : Column(
+                children: [
+                  peopleAsync.when(
+                    loading: () => const LinearProgressIndicator(),
+                    error: (error, stackTrace) => const SizedBox.shrink(),
+                    data: (people) => RootPersonSelector(
+                      people: people,
+                      selectedPersonId: rootId,
+                      icon: Icons.pie_chart_outline,
+                      onChanged: (personId) {
+                        if (personId == null) return;
+                        ref
+                            .read(selectedRootPersonIdProvider.notifier)
+                            .setRootPersonId(personId);
+                      },
+                    ),
+                  ),
+                  const ChartHintCard(
+                    text:
+                        'Tap a card to view profile. Long press a person to make them root. Tap a missing ancestor slot to add father or mother.',
+                  ),
+                  Expanded(
+                    child: ref
+                        .watch(ancestryFanChartProvider(rootId))
+                        .when(
+                          loading: () =>
+                              const Center(child: CircularProgressIndicator()),
+                          error: (error, stackTrace) => Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'Failed to render fan chart:\n$error',
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                          data: (fanChartData) => fanChartData == null
+                              ? const Center(
+                                  child: Text('Selected person not found'),
+                                )
+                              : _AncestryFanChartCanvas(
+                                  data: fanChartData,
+                                  dateFormat: chart.dateFormat,
+                                  labelStyle: chart.labelStyle,
+                                  photoFitMode: chart.photoFitMode,
+                                  spacing: chart.spacing,
+                                  density: chart.density,
+                                  lineThickness: chart.lineThickness,
+                                  hideYearsForLiving: chart.hideYearsForLiving,
+                                  zoomOnLoad: chart.zoomOnLoad,
+                                ),
+                        ),
+                  ),
+                ],
+              ),
       ),
     );
   }
